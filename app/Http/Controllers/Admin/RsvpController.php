@@ -12,10 +12,59 @@ use Illuminate\Http\Request;
 use App\Models\UserPointHistory;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class RsvpController extends Controller
 {
+    private function statusPointValue(string $status, float|int $eventPoint): float|int
+    {
+        return match ($status) {
+            'APPROVED' => $eventPoint,
+            'ABSENT' => -($eventPoint / 2),
+            default => 0,
+        };
+    }
+
+    private function applyPointDelta(User $user, Event $event, string $oldStatus, string $newStatus): array|null
+    {
+        $delta = $this->statusPointValue($newStatus, $event->point) - $this->statusPointValue($oldStatus, $event->point);
+        if ($delta == 0) {
+            return null;
+        }
+
+        $userPoint = UserPoint::firstOrCreate(
+            ['user_id' => $user->id, 'periode' => $event->priode],
+            ['point' => 0]
+        );
+
+        if ($delta > 0) {
+            $userPoint->increment('point', $delta);
+        } else {
+            $userPoint->decrement('point', abs($delta));
+        }
+
+        $description = match (true) {
+            $newStatus === 'APPROVED' && in_array($oldStatus, ['PENDING', 'REJECTED'], true)
+                => 'Menghadiri event: ' . $event->name,
+            $newStatus === 'ABSENT' && in_array($oldStatus, ['PENDING', 'REJECTED'], true)
+                => 'Tidak hadir di event: ' . $event->name,
+            default
+                => "Penyesuaian status RSVP ({$oldStatus} -> {$newStatus}) event: " . $event->name,
+        };
+
+        return [
+            'id' => Str::uuid(),
+            'user_id' => $user->id,
+            'user_point_id' => $userPoint->id,
+            'point' => $delta,
+            'description' => $description,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -26,21 +75,27 @@ class RsvpController extends Controller
         $event = Event::find($request->event_id);
         $user = Auth::user();
 
-        $imagePath = $request->file('image')->store('rsvp_images', 'public');
-
-        // mengecek apakah user sudah RSVP ke acara ini
+        // mengecek apakah user sudah RSVP ke acara ini sebelum menyimpan file
         if (Rsvp::where('user_id', $user->id)->where('event_id', $event->id)->exists()) {
             Alert::error('Ups!', 'Kamu sudah pernah RSVP ke acara ini');
             return redirect()->back();
         }
 
-        // kalau ga ada buat rsvp 
-        Rsvp::create([
-            'user_id' => $user->id,
-            'event_id' => $event->id,
-            'image' => $imagePath,
-            'status' => 'PENDING',
-        ]);
+        $imagePath = $request->file('image')->store('rsvp_images', 'public');
+
+        // kalau ga ada buat rsvp
+        try {
+            Rsvp::create([
+                'user_id' => $user->id,
+                'event_id' => $event->id,
+                'image' => $imagePath,
+                'status' => 'PENDING',
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            Storage::disk('public')->delete($imagePath);
+            Alert::error('Ups!', 'Kamu sudah pernah RSVP ke acara ini');
+            return redirect()->back();
+        }
 
         // //mengecek user dah ada user_point di priode acara ini 
         // $userPoint = UserPoint::where('user_id', $user->id)
@@ -64,47 +119,29 @@ class RsvpController extends Controller
     }
 
     public function updateStatus(Request $request, $id)
-    { 
+    {
+        $request->validate([
+            'status' => 'required|in:PENDING,APPROVED,ABSENT,REJECTED',
+        ]);
+
         $rsvp = Rsvp::findOrFail($id);
-        $event = $rsvp->event;
-        $user = $rsvp->user;
-        $priode = $event->priode;
+        $oldStatus = $rsvp->status;
+        $newStatus = $request->status;
 
-        // Update status RSVP
-        $rsvp->update(['status' => $request->status]);
-
-        // Ambil atau buat UserPoint berdasarkan priode
-        $userPoint = UserPoint::firstOrCreate(
-            ['user_id' => $user->id, 'periode' => $priode],
-            ['point' => 0]
-        );
-
-        // Jika status diubah menjadi APPROVED, tambahkan poin
-        if ($request->status === 'APPROVED') {
-        
-            $userPoint->increment('point', $event->point);
-
-            // Buat catatan di UserPointHistory
-            UserPointHistory::create([
-                'user_id' => $user->id,
-                'user_point_id' => $userPoint->id,
-                'point' => $event->point,
-                'description' => "Menghadiri event: " . $event->name
-            ]);
+        if ($oldStatus === $newStatus) {
+            Alert::info('Info', 'Status RSVP tidak berubah');
+            return redirect()->back();
         }
 
-        // Jika status diubah menjadi absent, kurangi point
-        elseif ($request->status === 'ABSENT') {
-            // Kurangi point dari UserPoint
-            $userPoint->decrement('point', $event->point/2);
+        $event = $rsvp->event;
+        $user = $rsvp->user;
 
-            // Buat catatan di UserPointHistory
-            UserPointHistory::create([
-                'user_id' => $user->id,
-                'user_point_id' => $userPoint->id,
-                'point' => -$event->point/2,
-                'description' => "Tidak hadir di event: " . $event->name
-            ]);
+        // Update status RSVP
+        $rsvp->update(['status' => $newStatus]);
+
+        $history = $this->applyPointDelta($user, $event, $oldStatus, $newStatus);
+        if ($history !== null) {
+            UserPointHistory::create($history);
         }
 
         Alert::success('Berhasil', 'Status RSVP berhasil diperbarui');
@@ -113,6 +150,12 @@ class RsvpController extends Controller
 
     public function bulkUpdateStatus(Request $request)
     {
+        $request->validate([
+            'rsvp_ids' => 'required|array',
+            'rsvp_ids.*' => 'exists:rsvps,id',
+            'status' => 'required|in:PENDING,APPROVED,ABSENT,REJECTED',
+        ]);
+
         $rsvpIds = $request->rsvp_ids;
         $newStatus = $request->status;
 
@@ -131,52 +174,23 @@ class RsvpController extends Controller
         $histories = [];
 
         foreach ($rsvps as $rsvp) {
+            $oldStatus = $rsvp->status;
             $event = $rsvp->event;
             $user = $rsvp->user;
-            $priode = $event->priode;
 
             // Update status RSVP
             $rsvp->update(['status' => $newStatus]);
 
-            // Ambil atau buat UserPoint berdasarkan priode
-            $userPoint = UserPoint::firstOrCreate(
-                ['user_id' => $user->id, 'periode' => $priode],
-                ['point' => 0]
-            );
-
-            // Jika status diubah menjadi APPROVED, tambahkan poin
-            if ($newStatus === 'APPROVED') {
-                $userPoint->increment('point', $event->point);
-
-                $histories[] = [
-                    'id' => Str::uuid(),
-                    'user_id' => $user->id,
-                    'user_point_id' => $userPoint->id,
-                    'point' => $event->point,
-                    'description' => "Menghadiri event: " . $event->name,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-            }
-
-            // Jika status diubah menjadi Absent atau tidak hadir, kurangi point
-            elseif ($newStatus === 'ABSENT') {
-                $userPoint->decrement('point', $event->point/2);
-
-                $histories[] = [
-                    'id' => Str::uuid(),
-                    'user_id' => $user->id,
-                    'user_point_id' => $userPoint->id,
-                    'point' => -$event->point/2,
-                    'description' => "Tidak hadir di event: " . $event->name,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
+            $history = $this->applyPointDelta($user, $event, $oldStatus, $newStatus);
+            if ($history !== null) {
+                $histories[] = $history;
             }
         }
 
-        // Insert semua history point secara bulk
-        UserPointHistory::insert($histories);
+        // Insert semua history point secara bulk jika ada perubahan poin
+        if (!empty($histories)) {
+            UserPointHistory::insert($histories);
+        }
 
         Alert::success('Berhasil', 'Status RSVP berhasil diperbarui secara massal');
         return redirect()->back();

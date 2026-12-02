@@ -19,7 +19,11 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'name' => 'Internal Admin',
             'email' => 'internal@pkseunsri.or.id',
-            'password' => Hash::make('ksejaya2025')
+            'password' => Hash::make(
+                env('ADMIN_INITIAL_PASSWORD')
+                    ?? throw new \RuntimeException('Set ADMIN_INITIAL_PASSWORD dulu')
+            ),
+            'role' => 'INTERNAL',
         ]);
     }
 }

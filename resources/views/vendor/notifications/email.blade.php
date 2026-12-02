@@ -4,10 +4,22 @@
     <img src="{{url('img/avatar/logo_kse.jpeg')}}" alt="Logo" style="width: 150px;">
 </div>
 
-{{-- Custom Greeting --}}
+{{-- Greeting --}}
+@if (! empty($greeting))
+# {{ $greeting }}
+@else
+@if ($level === 'error')
+# @lang('Whoops!')
+@else
 # Hai Beswan! 🎓
+@endif
+@endif
 
-Untuk bisa menggunakan website ini sepenuhnya, kamu harus **verifikasi email terlebih dahulu** ya. Yuk klik tombol di bawah ini!
+{{-- Intro Lines --}}
+@foreach ($introLines as $line)
+{{ $line }}
+
+@endforeach
 
 {{-- Action Button --}}
 @isset($actionText)
@@ -22,11 +34,19 @@ Untuk bisa menggunakan website ini sepenuhnya, kamu harus **verifikasi email ter
 </x-mail::button>
 @endisset
 
-{{-- Outro --}}
-Terima kasih sudah bergabung bersama kami. Kalau ada kendala, hubungi kami kapan saja.
+{{-- Outro Lines --}}
+@foreach ($outroLines as $line)
+{{ $line }}
 
+@endforeach
+
+{{-- Salutation --}}
+@if (! empty($salutation))
+{{ $salutation }}
+@else
 Salam hangat,  
 Eksternal PKSE UNSRI
+@endif
 
 {{-- Subcopy --}}
 @isset($actionText)

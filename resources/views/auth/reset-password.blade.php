@@ -23,7 +23,7 @@
                     <label for="email" class="form-label">Email</label>
                     <input type="email" name="email" id="email"
                            class="form-control @error('email') is-invalid @enderror"
-                           value="{{ old('email', $request->email) }}" required autofocus autocomplete="username">
+                           value="{{ old('email', is_string($request->email) ? $request->email : '') }}" required autofocus autocomplete="username">
                     @error('email')
                         <div class="invalid-feedback">
                             {{ $message }}

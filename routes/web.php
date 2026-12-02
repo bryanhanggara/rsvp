@@ -32,7 +32,7 @@ Route::group(['middleware' => ['auth', 'verified']], function () {
     Route::get('/riwayat-rsvp', [HomeUserController::class, 'historyRsvp'])->name('show.history');
     Route::get('/leaderboard-periode', [HomeUserController::class, 'leaderboardPeriode'])->name('user.leaderboard.periode');
     Route::get('/leaderboard-month', [HomeUserController::class, 'leaderboardMonth'])->name('user.leaderboard.month');
-    Route::post('/rsvp', [RsvpController::class, 'store'])->name('rsvp');
+    Route::post('/rsvp', [RsvpController::class, 'store'])->middleware('throttle:10,1')->name('rsvp');
 });
 
 Route::middleware('auth')->group(function () {

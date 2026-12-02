@@ -9,9 +9,11 @@ use App\Models\UserPointHistory;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use Illuminate\Support\Collection;
 
-class UserPointsExport implements FromCollection, WithHeadings, WithMapping
+class UserPointsExport extends StringValueBinder implements FromCollection, WithHeadings, WithMapping, WithCustomValueBinder
 {
     /**
     * @return \Illuminate\Support\Collection
@@ -23,6 +25,8 @@ class UserPointsExport implements FromCollection, WithHeadings, WithMapping
 
     public function __construct($month, $year)
     {
+        $this->setNumericConversion(false);
+
         // Pastikan month adalah integer
         $this->month = (int) $month;
         $this->year = (int) $year;
@@ -36,7 +40,7 @@ class UserPointsExport implements FromCollection, WithHeadings, WithMapping
         
         // Hitung minimum point dari event dengan category 'akumulasi' di bulan tersebut (total point / 2)
         $eventPoints = Event::getEventPointsByMonth($this->month, $this->year);
-        $this->minimumPoint = $eventPoints ? $eventPoints->minimum_point : 0;
+        $this->minimumPoint = $eventPoints ? (float) $eventPoints->minimum_point : 0;
         
         // Debug: uncomment untuk cek event yang diambil
         // \Log::info('Events found for month ' . $this->month . '/' . $this->year . ': ' . $this->events->count());
@@ -101,13 +105,13 @@ class UserPointsExport implements FromCollection, WithHeadings, WithMapping
             // Hitung poin per event
             foreach ($this->events as $event) {
                 $pointRecord = $userPoints->firstWhere('event_id', $event->id);
-                $points = $pointRecord ? $pointRecord->points : 0;
+                $points = $pointRecord ? (float) $pointRecord->points : 0;
                 
                 $userData['events'][$event->id] = $points;
                 $totalPoints += $points;
             }
 
-            $userData['total_points'] = $totalPoints;
+            $userData['total_points'] = (float) $totalPoints;
             return (object) $userData;
         })->values();
     }

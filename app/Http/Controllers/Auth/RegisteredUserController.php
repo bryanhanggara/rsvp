@@ -36,7 +36,7 @@ class RegisteredUserController extends Controller
             'comdev' => ['required', 'string', 'max:255'],
             'major' => ['required', 'string', 'max:255'],
             'angkatan' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email:rfc,strict', 'regex:/^[a-z0-9][^\s"<>]*@[^\s"<>]+$/', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
