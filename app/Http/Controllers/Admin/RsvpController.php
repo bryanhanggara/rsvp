@@ -22,15 +22,15 @@ class RsvpController extends Controller
     {
         return match ($status) {
             'APPROVED' => $eventPoint,
-            'ABSENT' => -($eventPoint / 2),
+            'HALF_TIME' => $eventPoint / 2,
             default => 0,
         };
     }
 
-    private function applyPointDelta(User $user, Event $event, string $oldStatus, string $newStatus): array|null
+    private function applyPointDelta(User $user, Event $event, string $oldStatus, string $newStatus): ?array
     {
         $delta = $this->statusPointValue($newStatus, $event->point) - $this->statusPointValue($oldStatus, $event->point);
-        if ($delta == 0) {
+        if ($delta == 0 && $newStatus !== 'ABSENT') {
             return null;
         }
 
@@ -41,13 +41,15 @@ class RsvpController extends Controller
 
         if ($delta > 0) {
             $userPoint->increment('point', $delta);
-        } else {
+        } elseif ($delta < 0) {
             $userPoint->decrement('point', abs($delta));
         }
 
         $description = match (true) {
-            $newStatus === 'APPROVED' && in_array($oldStatus, ['PENDING', 'REJECTED'], true)
+            $newStatus === 'APPROVED' && in_array($oldStatus, ['PENDING', 'REJECTED', 'ABSENT'], true)
                 => 'Menghadiri event: ' . $event->name,
+            $newStatus === 'HALF_TIME' && in_array($oldStatus, ['PENDING', 'REJECTED', 'ABSENT'], true)
+                => 'Half-Time event: ' . $event->name,
             $newStatus === 'ABSENT' && in_array($oldStatus, ['PENDING', 'REJECTED'], true)
                 => 'Tidak hadir di event: ' . $event->name,
             default
@@ -121,7 +123,7 @@ class RsvpController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:PENDING,APPROVED,ABSENT,REJECTED',
+            'status' => 'required|in:PENDING,REJECTED,APPROVED,ABSENT,HALF_TIME',
         ]);
 
         $rsvp = Rsvp::findOrFail($id);
@@ -153,7 +155,7 @@ class RsvpController extends Controller
         $request->validate([
             'rsvp_ids' => 'required|array',
             'rsvp_ids.*' => 'exists:rsvps,id',
-            'status' => 'required|in:PENDING,APPROVED,ABSENT,REJECTED',
+            'status' => 'required|in:PENDING,REJECTED,APPROVED,ABSENT,HALF_TIME',
         ]);
 
         $rsvpIds = $request->rsvp_ids;
@@ -187,13 +189,49 @@ class RsvpController extends Controller
             }
         }
 
-        // Insert semua history point secara bulk jika ada perubahan poin
         if (!empty($histories)) {
             UserPointHistory::insert($histories);
         }
 
         Alert::success('Berhasil', 'Status RSVP berhasil diperbarui secara massal');
         return redirect()->back();
+    }
+
+    /**
+     * APPROVED: 100% poin kegiatan
+     * HALF_TIME: 50% poin (panitia tidak hadir hari-H / datang setengah hari / pulang duluan)
+     * ABSENT: 0 poin
+     */
+    private function applyPointsForStatus(UserPoint $userPoint, Event $event, string $status): ?array
+    {
+        $halfPoint = $event->point / 2;
+
+        if ($status === 'APPROVED') {
+            $userPoint->increment('point', $event->point);
+
+            return [
+                'point' => $event->point,
+                'description' => "Menghadiri event: " . $event->name,
+            ];
+        }
+
+        if ($status === 'HALF_TIME') {
+            $userPoint->increment('point', $halfPoint);
+
+            return [
+                'point' => $halfPoint,
+                'description' => "Half-Time event: " . $event->name,
+            ];
+        }
+
+        if ($status === 'ABSENT') {
+            return [
+                'point' => 0,
+                'description' => "Tidak hadir di event: " . $event->name,
+            ];
+        }
+
+        return null;
     }
 
     public function deductPointsForNonRsvp($eventId, $userId)

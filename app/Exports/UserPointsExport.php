@@ -52,7 +52,7 @@ class UserPointsExport extends StringValueBinder implements FromCollection, With
         // Tampilkan semua user yang mungkin belum punya RSVP untuk beberapa event
         $userIds = \DB::table('rsvps')
             ->join('events', 'rsvps.event_id', '=', 'events.id')
-            ->whereIn('rsvps.status', ['APPROVED', 'ABSENT'])
+            ->whereIn('rsvps.status', ['APPROVED', 'ABSENT', 'HALF_TIME'])
             ->whereMonth('events.date', $this->month)
             ->whereYear('events.date', $this->year)
             ->pluck('rsvps.user_id')
@@ -81,7 +81,7 @@ class UserPointsExport extends StringValueBinder implements FromCollection, With
             })
             ->whereIn('rsvps.user_id', $userIds)
             ->whereIn('rsvps.event_id', $eventIds)
-            ->whereIn('rsvps.status', ['APPROVED', 'ABSENT'])
+            ->whereIn('rsvps.status', ['APPROVED', 'ABSENT', 'HALF_TIME'])
             ->select(
                 'rsvps.user_id',
                 'rsvps.event_id',
