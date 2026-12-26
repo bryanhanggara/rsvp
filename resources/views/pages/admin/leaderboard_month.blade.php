@@ -1,101 +1,99 @@
 @extends('layouts.app')
 
-@section('title','Leaderboard Bulanan')
-@push('style')
-    <link rel="stylesheet" href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Leaderboard Bulanan')
 
 @section('main')
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Leaderboard Bulanan</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item">Leaderboard Bulanan</div>
+    @php
+        $monthsId = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+    @endphp
+
+    <div class="page-head">
+        <div>
+            <h1>Leaderboard bulanan</h1>
+            <p>{{ $monthsId[(int)$month] ?? '' }} {{ $year }}</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <div class="pills" style="margin:0">
+                <a href="{{ route('ranking.index') }}" class="pill">Per periode</a>
+                <a href="{{ route('admin.leaderboard.month') }}" class="pill active">Per bulan</a>
             </div>
+            <form method="GET" action="{{ route('admin.leaderboard.month') }}" class="toolbar">
+                <select name="month" class="input" onchange="this.form.submit()">
+                    @foreach ($monthsId as $i => $mName)
+                        <option value="{{ $i }}" {{ (int)$month === $i ? 'selected' : '' }}>{{ $mName }}</option>
+                    @endforeach
+                </select>
+                <select name="year" class="input" onchange="this.form.submit()">
+                    @for ($y = (int) date('Y'); $y >= (int) date('Y') - 5; $y--)
+                        <option value="{{ $y }}" {{ (int)$year === $y ? 'selected' : '' }}>{{ $y }}</option>
+                    @endfor
+                </select>
+            </form>
         </div>
 
-        <div class="section-body">
-            <div class="card p-4">
-                <form method="GET" action="{{ route('admin.leaderboard.month') }}" class="row g-3">
-                    <div class="col-md-3">
-                        <select name="month" class="form-control">
-                            @for ($i = 1; $i <= 12; $i++)
-                                <option value="{{ $i }}" {{ (int)$month === $i ? 'selected' : '' }}>
-                                    {{ date('F', mktime(0, 0, 0, $i, 1)) }}
-                                </option>
-                            @endfor
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select name="year" class="form-control">
-                            @for ($y = date('Y'); $y >= date('Y') - 5; $y--)
-                                <option value="{{ $y }}" {{ (int)$year === (int)$y ? 'selected' : '' }}>{{ $y }}</option>
-                            @endfor
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-primary">Filter</button>
-                    </div>
-                </form>
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Nama</th>
+                        <th>Detail event</th>
+                        <th class="r">Total poin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($ranking as $index => $user)
+                        @php
+                            $pt = (float) $user->total_points;
+                            $ptFmt = $pt == (int) $pt ? (int) $pt : $pt;
+                            $init = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                        @endphp
+                        <tr>
+                            <td class="num muted">{{ $index + 1 }}</td>
+                            <td>
+                                <div class="person">
+                                    <span class="avatar">{{ $init }}</span>
+                                    <div><strong>{{ $user->name }}</strong><small>{{ $user->departement ?: '-' }}</small></div>
+                                </div>
+                            </td>
+                            <td>
+                                <ul class="detail-list">
+                                    @foreach ($user->rsvp as $r)
+                                        <li><span>{{ $r->event->name ?? '-' }}</span><span class="muted num">{{ $r->event->point ?? 0 }} pts</span></li>
+                                    @endforeach
+                                </ul>
+                            </td>
+                            <td class="r"><span class="pts {{ $pt > 0 ? 'pts-pos' : '' }}">{{ $ptFmt }} pts</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data bulan ini</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-                <div class="table-responsive mt-4">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Ranking</th>
-                                <th>Nama</th>
-                                <th>Total Poin</th>
-                                <th>Detail Event (poin - nama)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($ranking as $index => $user)
-                                <tr>
-                                    <td>
-                                        @if ($index == 0)
-                                            🥇
-                                        @elseif ($index == 1)
-                                            🥈
-                                        @elseif ($index == 2)
-                                            🥉
-                                        @else
-                                            {{ $index + 1 }}
-                                        @endif
-                                    </td>
-                                    <td>{{ $user->name }}</td>
-                                    <td>{{ $user->total_points }}</td>
-                                    <td>
-                                        <ul class="mb-0">
-                                            @foreach ($user->rsvp as $r)
-                                                <li>{{ $r->event->point }} - {{ $r->event->name }}</li>
-                                            @endforeach
-                                        </ul>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted">Tidak ada data</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        <div class="m-cards">
+            @forelse ($ranking as $index => $user)
+                @php
+                    $pt = (float) $user->total_points;
+                    $ptFmt = $pt == (int) $pt ? (int) $pt : $pt;
+                    $init = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                @endphp
+                <div class="m-card">
+                    <div class="m-card-row">
+                        <div class="person">
+                            <span class="avatar">{{ $init }}</span>
+                            <div><strong>#{{ $index + 1 }} {{ $user->name }}</strong><small>{{ $user->rsvp->count() }} acara</small></div>
+                        </div>
+                        <span class="pts {{ $pt > 0 ? 'pts-pos' : '' }}">{{ $ptFmt }} pts</span>
+                    </div>
                 </div>
-            </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data bulan ini</span></div>
+            @endforelse
         </div>
-    </section>
-</div>
+    </div>
 @endsection
-
-@push('scripts')
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-@endpush
-

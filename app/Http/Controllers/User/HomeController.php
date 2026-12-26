@@ -2,75 +2,142 @@
 
 namespace App\Http\Controllers\User;
 
-use App\Models\Rsvp;
-use App\Models\Event;
-use App\Models\User;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Event;
+use App\Models\Rsvp;
+use App\Models\User;
+use App\Models\UserPoint;
+use App\Models\UserPointHistory;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
     public function index(Request $request)
     {
-       // Ambil bulan dan tahun dari request, default ke bulan dan tahun saat ini
-        $month = $request->input('month', date('m'));
+        $month = $request->input('month', '');
         $year = $request->input('year', date('Y'));
 
-        // Filter event berdasarkan bulan dan tahun
-        $events = Event::whereMonth('created_at', $month)
-                    ->whereYear('created_at', $year)
-                    ->latest()
-                    ->get();
+        $eventsQuery = Event::query()->orderByDesc('date');
+        if ($month !== '' && $month !== null) {
+            $eventsQuery->whereMonth('date', (int) $month);
+        }
+        if ($year !== '' && $year !== null) {
+            $eventsQuery->whereYear('date', (int) $year);
+        }
+        $events = $eventsQuery->get();
 
-        $userId = Auth::user()->id;
-        $rsvp_count = Rsvp::where('user_id', $userId)->count(); 
+        $userId = Auth::id();
+        $userRsvps = Rsvp::where('user_id', $userId)->with('event')->get();
+        $userRsvpsByEvent = $userRsvps->keyBy('event_id');
+        $rsvp_count = $userRsvps->count();
 
-        return view('pages.users.dashboard', compact('events', 'rsvp_count', 'month', 'year'));
+        $currentPeriod = Event::getCurrentPeriod();
+        $currentPeriodEvents = Event::where('priode', $currentPeriod)->orderBy('date')->get();
+        $currentPeriodMaxPoints = (float) $currentPeriodEvents->sum('point');
+        $currentPeriodPoints = (float) (UserPoint::where('user_id', $userId)
+            ->where('periode', $currentPeriod)
+            ->value('point') ?? 0);
+        $totalPointsAll = (float) UserPoint::where('user_id', $userId)->sum('point');
+        $currentPeriodRsvpCount = $userRsvps->filter(fn ($r) => optional($r->event)->priode === $currentPeriod)->count();
+        $pendingCount = $userRsvps->where('status', 'PENDING')->count();
+
+        $displayYear = $year !== '' ? (int) $year : (int) date('Y');
+        $periodSlots = [
+            ['label' => 'Jan–Feb', 'key' => "Januari - Februari {$displayYear}"],
+            ['label' => 'Mar–Apr', 'key' => "Maret - April {$displayYear}"],
+            ['label' => 'Mei–Jun', 'key' => "Mei - Juni {$displayYear}"],
+            ['label' => 'Jul–Agu', 'key' => "Juli - Agustus {$displayYear}"],
+            ['label' => 'Sep–Okt', 'key' => "September - Oktober {$displayYear}"],
+            ['label' => 'Nov–Des', 'key' => "November - Desember {$displayYear}"],
+        ];
+        $pointsByPeriod = UserPoint::where('user_id', $userId)->pluck('point', 'periode');
+        $periodChartData = array_map(fn ($slot) => [
+            'label' => $slot['label'],
+            'points' => (float) ($pointsByPeriod[$slot['key']] ?? 0),
+            'isCurrent' => $slot['key'] === $currentPeriod,
+        ], $periodSlots);
+
+        $availableYears = Event::selectRaw('YEAR(date) as y')
+            ->distinct()
+            ->orderByDesc('y')
+            ->pluck('y')
+            ->filter()
+            ->values();
+        if ($availableYears->isEmpty()) {
+            $availableYears = collect([(int) date('Y')]);
+        }
+
+        return view('pages.users.dashboard', compact(
+            'events',
+            'rsvp_count',
+            'month',
+            'year',
+            'availableYears',
+            'userRsvpsByEvent',
+            'currentPeriod',
+            'currentPeriodEvents',
+            'currentPeriodMaxPoints',
+            'currentPeriodPoints',
+            'currentPeriodRsvpCount',
+            'totalPointsAll',
+            'pendingCount',
+            'periodChartData',
+            'displayYear'
+        ));
     }
 
     public function show($id)
     {
-        $event = Event::findorfail($id);
-        return view('pages.users.acara.index', compact('event'));
+        $event = Event::findOrFail($id);
+        $existingRsvp = Rsvp::where('user_id', Auth::id())
+            ->where('event_id', $event->id)
+            ->first();
+        $deduction = UserPointHistory::where('user_id', Auth::id())
+            ->where('description', 'Tidak konfirmasi hadir di event ' . $event->name)
+            ->first();
+
+        return view('pages.users.acara.index', compact('event', 'existingRsvp', 'deduction'));
     }
 
     public function historyRsvp()
     {
-        $userId = Auth::user()->id;
+        $userId = Auth::id();
 
         $rsvps = Rsvp::where('user_id', $userId)
-                        ->whereHas('event')
-                        ->with('event')
-                        ->get()
-                        ->groupBy('event.priode');
-        
-        return view('pages.users.history_rsvp', compact('rsvps'));                
+            ->whereHas('event')
+            ->with('event')
+            ->latest()
+            ->get()
+            ->groupBy('event.priode');
+
+        return view('pages.users.history_rsvp', compact('rsvps'));
     }
 
     public function leaderboardPeriode(Request $request)
     {
-        $availablePeriods = Event::pluck('priode')->unique()->sort();
+        $availablePeriods = Event::pluck('priode')->unique()->sort()->values();
         $currentPeriod = Event::getCurrentPeriod();
         $selectedPeriod = $request->periode ?? $currentPeriod;
 
-        $ranking = User::with(['rsvp' => function ($query) use ($selectedPeriod) {
-                                $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
-                                      ->whereHas('event', function ($q) use ($selectedPeriod) {
-                                          $q->where('priode', $selectedPeriod);
-                                      })
-                                      ->with('event');
-                            }])
-                            ->get()
-                            ->map(function ($user) {
-                                $user->total_points = $user->rsvp->sum(function ($rsvp) {
-                                    $point = (float) ($rsvp->event->point ?? 0);
-                                    return $rsvp->status === 'HALF_TIME' ? $point / 2 : $point;
-                                });
-                                return $user;
-                            })
-                            ->sortByDesc('total_points')
-                            ->values();
+        $ranking = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])
+            ->with(['rsvp' => function ($query) use ($selectedPeriod) {
+                $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
+                    ->whereHas('event', function ($q) use ($selectedPeriod) {
+                        $q->where('priode', $selectedPeriod);
+                    })
+                    ->with('event');
+            }])
+            ->get()
+            ->map(function ($user) {
+                $user->total_points = $user->rsvp->sum(function ($rsvp) {
+                    $point = (float) ($rsvp->event->point ?? 0);
+                    return $rsvp->status === 'HALF_TIME' ? $point / 2 : $point;
+                });
+                return $user;
+            })
+            ->sortByDesc('total_points')
+            ->values();
 
         return view('pages.users.leaderboard_periode', compact('ranking', 'selectedPeriod', 'availablePeriods'));
     }
@@ -81,31 +148,31 @@ class HomeController extends Controller
         $year = (int) $request->input('year', date('Y'));
 
         $users = User::whereHas('rsvp', function ($query) use ($month, $year) {
-                            $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
-                                  ->whereHas('event', function ($q) use ($month, $year) {
-                                      $q->whereMonth('date', $month)
-                                        ->whereYear('date', $year);
-                                  });
-                        })
-                        ->with(['rsvp' => function ($query) use ($month, $year) {
-                            $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
-                                  ->whereHas('event', function ($q) use ($month, $year) {
-                                      $q->whereMonth('date', $month)
-                                        ->whereYear('date', $year);
-                                  })
-                                  ->with('event');
-                        }])
-                        ->get();
+            $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
+                ->whereHas('event', function ($q) use ($month, $year) {
+                    $q->whereMonth('date', $month)
+                        ->whereYear('date', $year);
+                });
+        })
+            ->with(['rsvp' => function ($query) use ($month, $year) {
+                $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
+                    ->whereHas('event', function ($q) use ($month, $year) {
+                        $q->whereMonth('date', $month)
+                            ->whereYear('date', $year);
+                    })
+                    ->with('event');
+            }])
+            ->get();
 
         $ranking = $users->map(function ($user) {
-                            $user->total_points = $user->rsvp->sum(function ($rsvp) {
-                                $point = (float) ($rsvp->event->point ?? 0);
-                                return $rsvp->status === 'HALF_TIME' ? $point / 2 : $point;
-                            });
-                            return $user;
-                        })
-                        ->sortByDesc('total_points')
-                        ->values();
+            $user->total_points = $user->rsvp->sum(function ($rsvp) {
+                $point = (float) ($rsvp->event->point ?? 0);
+                return $rsvp->status === 'HALF_TIME' ? $point / 2 : $point;
+            });
+            return $user;
+        })
+            ->sortByDesc('total_points')
+            ->values();
 
         return view('pages.users.leaderboard_month', compact('ranking', 'month', 'year'));
     }

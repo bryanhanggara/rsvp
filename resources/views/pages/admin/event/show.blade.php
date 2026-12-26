@@ -1,210 +1,312 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Acara {{$event->name}}')
-
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Verifikasi: ' . $event->name)
 
 @section('main')
+    @php
+        $statusLabels = [
+            'PENDING' => 'Menunggu',
+            'APPROVED' => 'Diterima',
+            'HALF_TIME' => 'Half-Time',
+            'ABSENT' => 'Tidak Hadir',
+            'REJECTED' => 'Ditolak',
+        ];
+        $ptEvent = (float) $event->point == (int) $event->point ? (int) $event->point : $event->point;
+        $statusCounts = [
+            'ALL' => $rsvps->count(),
+            'PENDING' => $rsvps->where('status', 'PENDING')->count(),
+            'APPROVED' => $rsvps->where('status', 'APPROVED')->count(),
+            'HALF_TIME' => $rsvps->where('status', 'HALF_TIME')->count(),
+            'ABSENT' => $rsvps->where('status', 'ABSENT')->count(),
+            'REJECTED' => $rsvps->where('status', 'REJECTED')->count(),
+        ];
+    @endphp
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Detail Acara</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item"><a href="#">Acara</a></div>
-                <div class="breadcrumb-item">Detail Acara</div>
+    <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <a href="{{ route('event.index') }}" class="btn btn-ghost btn-sm">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M19 12H5m6 6-6-6 6-6"/></svg>
+            Kembali ke daftar acara
+        </a>
+        <div style="display:flex;gap:8px;align-items:center">
+            <span class="cat-pill cat-{{ $event->category === 'akumulasi' ? 'akumulasi' : 'tambahan' }}">{{ ucfirst($event->category ?? 'tambahan') }}</span>
+            <span class="pts">{{ $ptEvent }} pts &middot; {{ \Carbon\Carbon::parse($event->date)->translatedFormat('d M Y') }}</span>
+        </div>
+    </div>
+
+    {{-- Standalone Bulk Form (NO nested forms!) --}}
+    <form id="bulk-form" action="{{ route('rsvp.bulkUpdateStatus') }}" method="POST" style="display:none">
+        @csrf
+        @method('PUT')
+    </form>
+
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h3>{{ $event->name }}</h3>
+                <p>{{ $event->priode }}</p>
+            </div>
+            <div class="search-wrap" style="width:220px">
+                <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m19.5 19.5-3.8-3.8"/></svg>
+                <input type="text" id="rsvp-search" class="input" placeholder="Cari nama beswan">
             </div>
         </div>
 
-        <div class="section-body">
-            <h2 class="section-title">Detail Acara</h2>
+        <div class="pills" id="status-pills">
+            @foreach (['ALL' => 'Semua', 'PENDING' => 'Menunggu', 'APPROVED' => 'Diterima', 'HALF_TIME' => 'Half-Time', 'ABSENT' => 'Tidak Hadir', 'REJECTED' => 'Ditolak'] as $key => $label)
+                <button type="button" class="pill {{ $key === 'ALL' ? 'active' : '' }}" data-filter="{{ $key }}">
+                    {{ $label }}<span class="cnt">{{ $statusCounts[$key] }}</span>
+                </button>
+            @endforeach
+        </div>
 
-            <div class="card">
-                <form>
-                    <div class="card-body">
-                        <div class="form-group">
-                            <label>Nama</label>
-                            <input type="text" class="form-control" value="{{ $event->name }}" disabled>
-                        </div>
-                        <div class="form-group">
-                            <label>Priode</label>
-                            <input type="text" class="form-control" value="{{ $event->priode }}" disabled>
-                        </div>
-                        <div class="form-group">
-                            <label>Tanggal</label>
-                            <input type="date" class="form-control" value="{{ $event->date }}" disabled>
-                        </div>
-                        <div class="form-group">
-                            <label>Poin</label>
-                            <input type="number" class="form-control" value="{{ $event->point }}" disabled>
-                        </div>
-                        <div class="form-group">
-                            <label>Deskripsi Acara</label>
-                            <p class="border p-3 rounded bg-light">{{ strip_tags($event->description) }}</p>
-                        </div>
-                    </div>
-                    
-                    <div class="card-footer text-right">
-                        <a href="{{ route('event.index') }}" class="btn btn-secondary">Kembali</a>
-                    </div>
-                </form>
-            </div>
+        <div id="bulk-bar" class="bulk-bar hidden">
+            <strong id="bulk-count">0 dipilih</strong>
+            <select name="status" form="bulk-form" class="input" style="width:auto;min-width:140px" required>
+                <option value="APPROVED">Diterima</option>
+                <option value="HALF_TIME">Half-Time</option>
+                <option value="PENDING">Menunggu</option>
+                <option value="ABSENT">Tidak Hadir</option>
+                <option value="REJECTED">Ditolak</option>
+            </select>
+            <button type="submit" form="bulk-form" class="btn btn-primary btn-sm">Terapkan ke terpilih</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">Batal</button>
+        </div>
 
-            <!-- RSVP -->
-            <div class="card mt-4 p-3">
-                <form action="{{ route('rsvp.bulkUpdateStatus') }}" method="POST">
-                    @csrf
-                    @method('PUT')
-                
-                    <div class="card-header">
-                        <h4>Daftar Kehadiran (RSVP)</h4>
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:40px"><input type="checkbox" id="select-all"></th>
+                        <th>Beswan</th>
+                        <th>Bukti</th>
+                        <th>Status</th>
+                        <th class="r">Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rsvps as $item)
+                        @php
+                            $uName = $item->user->name ?? 'User';
+                            $uDept = $item->user->departement ?? '-';
+                            $init = collect(explode(' ', trim($uName)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                        @endphp
+                        <tr class="rsvp-item" data-status="{{ $item->status }}" data-name="{{ mb_strtolower($uName) }}">
+                            <td><input type="checkbox" name="rsvp_ids[]" value="{{ $item->id }}" form="bulk-form" class="rsvp-cb"></td>
+                            <td>
+                                <div class="person">
+                                    <span class="avatar">{{ $init }}</span>
+                                    <div><strong>{{ $uName }}</strong><small>{{ $uDept }}</small></div>
+                                </div>
+                            </td>
+                            <td>
+                                <img class="thumb" loading="lazy" src="{{ asset('storage/' . $item->image) }}" alt="Bukti" onclick="openLightbox('{{ asset('storage/' . $item->image) }}', '{{ addslashes($uName . ' — ' . $event->name) }}')">
+                            </td>
+                            <td><span class="status st-{{ $item->status }}"><span class="dot"></span>{{ $statusLabels[$item->status] ?? $item->status }}</span></td>
+                            <td class="r">
+                                <div style="display:inline-flex;gap:6px;align-items:center">
+                                    @if ($item->status !== 'APPROVED')
+                                        <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0">
+                                            @csrf
+                                            @method('PUT')
+                                            <input type="hidden" name="status" value="APPROVED">
+                                            <button type="submit" class="btn btn-ok-subtle btn-sm">Terima</button>
+                                        </form>
+                                    @endif
+                                    <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0">
+                                        @csrf
+                                        @method('PUT')
+                                        <select name="status" class="input" style="height:34px;width:auto;min-width:124px" onchange="this.form.submit()">
+                                            @foreach ($statusLabels as $val => $lbl)
+                                                <option value="{{ $val }}" {{ $item->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                            @endforeach
+                                        </select>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada RSVP untuk acara ini</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="m-cards">
+            @forelse ($rsvps as $item)
+                @php
+                    $uName = $item->user->name ?? 'User';
+                    $uDept = $item->user->departement ?? '-';
+                    $init = collect(explode(' ', trim($uName)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                @endphp
+                <div class="m-card rsvp-item" data-status="{{ $item->status }}" data-name="{{ mb_strtolower($uName) }}">
+                    <div class="m-card-top">
+                        <div class="person">
+                            <span class="avatar">{{ $init }}</span>
+                            <div><strong>{{ $uName }}</strong><small>{{ $uDept }}</small></div>
+                        </div>
+                        <img class="thumb" loading="lazy" src="{{ asset('storage/' . $item->image) }}" alt="Bukti" onclick="openLightbox('{{ asset('storage/' . $item->image) }}', '{{ addslashes($uName . ' — ' . $event->name) }}')">
                     </div>
-                    <div class="container-fluid">
-                        <table class="table table-striped">
-                            <thead>
-                                <th>
-                                    <input type="checkbox" id="selectAll"> Pilih Semua
-                                </th>
-                                <th>Nomor</th>
-                                <th>Nama</th>
-                                <th>Status</th>
-                                <th>Bukti RSVP</th>
-                                <th>Ubah Status</th>
-                            </thead>
-                            <tbody>
-                                @forelse ($rsvps as $item)
-                                    <tr>
-                                        <td>
-                                            <input type="checkbox" name="rsvp_ids[]" value="{{ $item->id }}" class="rsvp-checkbox">
-                                        </td>
-                                        <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $item->user->name }}</td>
-                                        <td>
-                                            <span class="badge 
-                                                {{ $item->status == 'PENDING' ? 'badge-warning' : 
-                                                   ($item->status == 'APPROVED' ? 'badge-success' : 
-                                                   ($item->status == 'HALF_TIME' ? 'badge-info' : 'badge-danger')) }}">
-                                                {{ $item->status == 'HALF_TIME' ? 'Half-Time' : $item->status }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <a href="{{ asset('storage/' . $item->image) }}" target="_blank">
-                                                <img src="{{ asset('storage/' . $item->image) }}" width="300" >
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST">
-                                                @csrf
-                                                @method('PUT')
-                                                <select name="status" class="form-control">
-                                                    <option value="PENDING" {{ $item->status == 'PENDING' ? 'selected' : '' }}>PENDING</option>
-                                                    <option value="APPROVED" {{ $item->status == 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
-                                                    <option value="HALF_TIME" {{ $item->status == 'HALF_TIME' ? 'selected' : '' }}>Half-Time</option>
-                                                    <option value="ABSENT" {{ $item->status == 'ABSENT' ? 'selected' : '' }}>ABSENT</option>
-                                                    <option value="REJECTED" {{ $item->status == 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
-                                                </select>
-                                                <button type="submit" class="btn btn-primary btn-sm mt-2">Update</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center">Belum ada RSVP</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                
-                        <div class="mt-3">
-                            <select name="status" class="form-control" required>
-                                <option value="" disabled selected>Pilih Status</option>
-                                <option value="PENDING">PENDING</option>
-                                <option value="APPROVED">APPROVED</option>
-                                <option value="HALF_TIME">Half-Time</option>
-                                <option value="ABSENT">ABSENT</option>
-                                <option value="REJECTED">REJECTED</option>
+                    <div class="m-card-row">
+                        <span class="status st-{{ $item->status }}"><span class="dot"></span>{{ $statusLabels[$item->status] ?? $item->status }}</span>
+                        <small class="muted">Ketuk foto utk zoom</small>
+                    </div>
+                    <div class="m-card-actions">
+                        @if ($item->status !== 'APPROVED')
+                            <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0;display:flex">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="status" value="APPROVED">
+                                <button type="submit" class="btn btn-ok-subtle btn-sm btn-block">Terima</button>
+                            </form>
+                        @endif
+                        <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0;display:flex">
+                            @csrf
+                            @method('PUT')
+                            <select name="status" class="input" onchange="this.form.submit()">
+                                @foreach ($statusLabels as $val => $lbl)
+                                    <option value="{{ $val }}" {{ $item->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                @endforeach
                             </select>
-                            <button type="submit" class="btn btn-primary mt-2">Update Status Terpilih</button>
-                        </div>
+                        </form>
                     </div>
-                </form>
-                
-                <script>
-                    document.getElementById('selectAll').addEventListener('change', function() {
-                        let checkboxes = document.querySelectorAll('.rsvp-checkbox');
-                        checkboxes.forEach(checkbox => checkbox.checked = this.checked);
-                    });
-                </script>
-                
-            </div>
-
-            <div class="card mt-4 p-3">
-                    <div class="card-header">
-                        <h4>Daftar Ketidakhadiran (TIDAK RSVP)</h4>
-                    </div>
-                    <div class="container-fluid">
-                        <table class="table table-striped">
-                            <thead>
-                                <th>Nomor</th>
-                                <th>Nama</th>
-                                <th>Kurangkan Poin</th>
-                            </thead>
-                            <tbody>
-                                @forelse ($usersWithoutRSVP  as $item)
-                                    <tr>
-                                        <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $item->name }}</td>
-                                    
-                                        <td>
-                                            <form action="{{ route('event.deductPoints', ['eventId' => $event->id, 'userId' => $item->id]) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-danger mt-3">Kurangi Poin</button>
-                                            </form>
-                                            
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center">Hadir Semua</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-            </div>
-            
+                </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada RSVP untuk acara ini</span></div>
+            @endforelse
         </div>
-</div>
+    </div>
 
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h3>Belum RSVP</h3>
+                <p>{{ $usersWithoutRSVP->count() }} beswan belum mengirim konfirmasi</p>
+            </div>
+        </div>
+
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Beswan</th>
+                        <th>Departemen</th>
+                        <th class="r">Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($usersWithoutRSVP as $item)
+                        @php
+                            $already = in_array($item->id, $deductedUserIds ?? [], true);
+                            $init = collect(explode(' ', trim($item->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                        @endphp
+                        <tr>
+                            <td class="num muted">{{ $loop->iteration }}</td>
+                            <td><div class="person"><span class="avatar">{{ $init }}</span><strong>{{ $item->name }}</strong></div></td>
+                            <td class="secondary">{{ $item->departement ?: '-' }}</td>
+                            <td class="r">
+                                @if ($already)
+                                    <button type="button" class="btn btn-subtle btn-sm" disabled>Sudah dipotong (-{{ $ptEvent }} pts)</button>
+                                @else
+                                    <form id="ded-{{ $item->id }}" action="{{ route('event.deductPoints', ['eventId' => $event->id, 'userId' => $item->id]) }}" method="POST" style="display:none">@csrf</form>
+                                    <button type="button" class="btn btn-danger-ghost btn-sm" onclick="openConfirmForm('ded-{{ $item->id }}', 'Konfirmasi potong poin', 'Kurangi {{ $ptEvent }} poin milik {{ addslashes($item->name) }} untuk acara ini?', 'Kurangi poin')">Kurangi -{{ $ptEvent }} pts</button>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4"><div class="empty"><span>Semua beswan sudah RSVP</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="m-cards">
+            @forelse ($usersWithoutRSVP as $item)
+                @php
+                    $already = in_array($item->id, $deductedUserIds ?? [], true);
+                    $init = collect(explode(' ', trim($item->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                @endphp
+                <div class="m-card">
+                    <div class="m-card-row">
+                        <div class="person"><span class="avatar">{{ $init }}</span><div><strong>{{ $item->name }}</strong><small>{{ $item->departement ?: '-' }}</small></div></div>
+                        @if ($already)
+                            <button type="button" class="btn btn-subtle btn-sm" disabled>Dipotong</button>
+                        @else
+                            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="openConfirmForm('ded-{{ $item->id }}', 'Konfirmasi potong poin', 'Kurangi {{ $ptEvent }} poin milik {{ addslashes($item->name) }} untuk acara ini?', 'Kurangi poin')">-{{ $ptEvent }} pts</button>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="empty"><span>Semua beswan sudah RSVP</span></div>
+            @endforelse
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
+<script>
+(function () {
+    let activeStatus = 'ALL';
+    const searchEl = document.getElementById('rsvp-search');
+    const pills = document.querySelectorAll('#status-pills .pill');
+    const items = document.querySelectorAll('.rsvp-item');
+    const selectAll = document.getElementById('select-all');
+    const bulkBar = document.getElementById('bulk-bar');
+    const bulkCount = document.getElementById('bulk-count');
+    const bulkClear = document.getElementById('bulk-clear');
 
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.0/tinymce.min.js" referrerpolicy="origin"></script>
-
-    <script>
-        tinymce.init({
-          selector: 'textarea',
-          entity_encoding: 'raw',
-          plugins: 'anchor autolink charmap codesample emoticons image link lists media searchreplace table visualblocks wordcount',
-          toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table | align lineheight | numlist bullist indent outdent | emoticons charmap | removeformat',
-          
+    function applyFilter() {
+        const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+        items.forEach(function (el) {
+            const matchSt = activeStatus === 'ALL' || el.dataset.status === activeStatus;
+            const matchName = !q || (el.dataset.name || '').includes(q);
+            el.style.display = (matchSt && matchName) ? '' : 'none';
         });
-      </script>
-    
+    }
+
+    function refreshBulk() {
+        const checked = document.querySelectorAll('.rsvp-cb:checked');
+        if (bulkBar && bulkCount) {
+            bulkBar.classList.toggle('hidden', checked.length === 0);
+            bulkCount.textContent = checked.length + ' dipilih';
+        }
+        document.querySelectorAll('.rsvp-cb').forEach(function (cb) {
+            const row = cb.closest('tr');
+            if (row) row.classList.toggle('selected-row', cb.checked);
+        });
+    }
+
+    pills.forEach(function (p) {
+        p.addEventListener('click', function () {
+            pills.forEach(x => x.classList.remove('active'));
+            p.classList.add('active');
+            activeStatus = p.dataset.filter;
+            applyFilter();
+        });
+    });
+
+    if (searchEl) searchEl.addEventListener('input', applyFilter);
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            document.querySelectorAll('tr.rsvp-item').forEach(function (row) {
+                if (row.style.display === 'none') return;
+                const cb = row.querySelector('.rsvp-cb');
+                if (cb) cb.checked = selectAll.checked;
+            });
+            refreshBulk();
+        });
+    }
+
+    document.querySelectorAll('.rsvp-cb').forEach(cb => cb.addEventListener('change', refreshBulk));
+
+    if (bulkClear) {
+        bulkClear.addEventListener('click', function () {
+            document.querySelectorAll('.rsvp-cb').forEach(cb => cb.checked = false);
+            if (selectAll) selectAll.checked = false;
+            refreshBulk();
+        });
+    }
+})();
+</script>
 @endpush

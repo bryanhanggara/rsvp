@@ -2,112 +2,122 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Rsvp;
-use App\Models\User;
-use App\Models\Event;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Event;
+use App\Models\User;
+use App\Models\UserPointHistory;
+use Illuminate\Http\Request;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class EventController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        $availablePeriods = Event::pluck('priode')->unique()->sort();
-        
-        // Ambil periode dari request, kalau kosong pakai periode saat ini
-        $currentPeriod = Event::getCurrentPeriod();
-        $selectedPeriod = $request->priode ?? $currentPeriod;
+        $availablePeriods = Event::pluck('priode')->unique()->sort()->values();
+        $selectedPeriod = $request->input('priode', 'ALL');
 
-        $events = Event::where('priode', $selectedPeriod)->get();
+        $query = Event::withCount([
+            'rsvp',
+            'rsvp as pending_rsvp_count' => fn ($q) => $q->where('status', 'PENDING'),
+        ])->orderByDesc('date');
+
+        if ($selectedPeriod !== 'ALL' && $selectedPeriod !== '') {
+            $query->where('priode', $selectedPeriod);
+        }
+
+        $events = $query->get();
 
         return view('pages.admin.event.index', compact('events', 'availablePeriods', 'selectedPeriod'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('pages.admin.event.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required',
-            'description' => 'required',
-            'date' => 'required',
-            'point' => 'required',
-            'priode' => 'required',
-            'category' => 'required',
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'required|string',
+            'date' => 'required|date',
+            'point' => 'required|numeric|min:1',
+            'category' => 'required|in:akumulasi,tambahan',
         ]);
 
-        // Tetapkan priode berdasarkan tanggal event yang dipilih,
-        // supaya RSVP selalu dihitung ke priode yang benar meskipun dibuat belakangan
         $periode = Event::getPeriodForDate($request->date);
 
-         Event::create([
+        Event::create([
             'name' => $request->name,
             'description' => $request->description,
             'date' => $request->date,
             'point' => $request->point,
             'priode' => $periode,
-            'category' => $request->category
+            'category' => $request->category,
         ]);
 
-        Alert::success('Yeay', 'Acara Sudah Dibuat');
+        Alert::success('Berhasil', 'Acara berhasil dibuat');
         return redirect()->route('event.index');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
-        $event = Event::findorfail($id);
-        $rsvps = $event->rsvp;
-
-        $allUsers = User::all();
+        $event = Event::findOrFail($id);
+        $rsvps = $event->rsvp()->with('user')->latest()->get();
 
         $usersWhoRSVP = $rsvps->pluck('user_id')->toArray();
 
-        $usersWithoutRSVP = $allUsers->whereNotIn('id', $usersWhoRSVP);
+        $usersWithoutRSVP = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])
+            ->whereNotIn('id', $usersWhoRSVP)
+            ->orderBy('name')
+            ->get();
 
-        return view('pages.admin.event.show', compact('event', 'rsvps', 'usersWithoutRSVP'));
+        $deductedUserIds = UserPointHistory::where('description', 'Tidak konfirmasi hadir di event ' . $event->name)
+            ->pluck('user_id')
+            ->toArray();
+
+        return view('pages.admin.event.show', compact('event', 'rsvps', 'usersWithoutRSVP', 'deductedUserIds'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
-        //
+        $event = Event::findOrFail($id);
+        return view('pages.admin.event.edit', compact('event'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
-        //
+        $event = Event::findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'required|string',
+            'date' => 'required|date',
+            'point' => 'required|numeric|min:1',
+            'category' => 'required|in:akumulasi,tambahan',
+        ]);
+
+        $periode = Event::getPeriodForDate($request->date);
+
+        $event->update([
+            'name' => $request->name,
+            'description' => $request->description,
+            'date' => $request->date,
+            'point' => $request->point,
+            'priode' => $periode,
+            'category' => $request->category,
+        ]);
+
+        Alert::success('Berhasil', 'Acara berhasil diperbarui');
+        return redirect()->route('event.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
-        $event = Event::findorfail($id);
+        $event = Event::findOrFail($id);
         $event->delete();
 
-        Alert::success('Yeay', 'Acara sudah dihapus');
+        Alert::success('Berhasil', 'Acara berhasil dihapus');
         return redirect()->back();
     }
 }

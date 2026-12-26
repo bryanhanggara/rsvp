@@ -1,116 +1,100 @@
 @extends('layouts.app')
 
-@section('title','Berita')
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Poin & Ekspor')
 
 @section('main')
-@if(session('success'))
-<script>
-    Swal.fire({
-        icon: 'success',
-        text: '{{ session('success') }}'
-    });
-</script>
-@endif
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Jumlah Point User per Bulan</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item">Jumlah Point User per Bulan
+    @php
+        $monthsId = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'];
+        $minPt = $eventPoints->minimum_point ?? 0;
+    @endphp
 
-                </div>
-            </div>
+    <div class="page-head">
+        <div>
+            <h1>Poin beswan per bulan</h1>
+            <p>{{ $monthsId[(int)$month] ?? '' }} {{ $year }} &middot; Minimum poin: {{ $minPt }} pts</p>
+        </div>
+        <a href="{{ route('admin.exportPoints', ['month' => $month, 'year' => $year]) }}" class="btn btn-primary">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 4.5V15M8 11l4 4 4-4M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
+            Export XLSX
+        </a>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <form method="GET" action="{{ route('admin.pointsByMonth') }}" class="toolbar">
+                <select name="month" class="input" onchange="this.form.submit()">
+                    @foreach ($monthsId as $i => $mName)
+                        <option value="{{ $i }}" {{ (int)$month === $i ? 'selected' : '' }}>{{ $mName }}</option>
+                    @endforeach
+                </select>
+                <select name="year" class="input" onchange="this.form.submit()">
+                    @for ($y = (int) date('Y'); $y >= (int) date('Y') - 5; $y--)
+                        <option value="{{ $y }}" {{ (int)$year === $y ? 'selected' : '' }}>{{ $y }}</option>
+                    @endfor
+                </select>
+            </form>
         </div>
 
-        <div class="section-body">
-            <div class="card">
-               <div class="card-body">
-                    <div class="container-fluid mt-5">
-                        <form method="GET" action="{{ route('admin.pointsByMonth') }}">
-                            <div class="row mb-3">
-                                <div class="col-md-3">
-                                    <select name="month" class="form-control">
-                                        @for ($i = 1; $i <= 12; $i++)
-                                            <option value="{{ $i }}" {{ $month == $i ? 'selected' : '' }}>
-                                                {{ date('F', mktime(0, 0, 0, $i, 1)) }}
-                                            </option>
-                                        @endfor
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <select name="year" class="form-control">
-                                        @for ($y = date('Y'); $y >= date('Y') - 5; $y--)
-                                            <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
-                                        @endfor
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="submit" class="btn btn-primary">Filter</button>
-                                </div>
-                            </div>
-                        </form>
-                        
-                        <!-- Tombol Export XLSX -->
-                        <a href="{{ route('admin.exportPoints', ['month' => $month, 'year' => $year]) }}" class="btn btn-success mb-3">
-                            <i class="fas fa-file-excel"></i> Export XLSX
-                        </a>
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Beswan</th>
+                        <th class="r">Total poin</th>
+                        <th class="r">Minimum</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($userPoints as $point)
+                        @php
+                            $isBelow = $point->total_points < $minPt;
+                            $uName = $point->user->name ?? '-';
+                            $init = collect(explode(' ', trim($uName)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                        @endphp
+                        <tr>
+                            <td><div class="person"><span class="avatar">{{ $init }}</span><strong>{{ $uName }}</strong></div></td>
+                            <td class="r"><span class="pts {{ $isBelow ? 'pts-neg' : 'pts-pos' }}">{{ $point->total_points }} pts</span></td>
+                            <td class="r num secondary">{{ $minPt }} pts</td>
+                            <td>
+                                @if ($isBelow)
+                                    <span class="status st-REJECTED"><span class="dot"></span>Kurang</span>
+                                @else
+                                    <span class="status st-APPROVED"><span class="dot"></span>Cukup</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data poin bulan ini</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Total Point</th>
-                                    <th>Minimum Point</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($userPoints as $point)
-                                    @php
-                                        $isBelowMinimum = $point->total_points < ($eventPoints->minimum_point ?? 0);
-                                    @endphp
-                                    <tr>
-                                        <td>{{ $point->user->name }}</td>
-                                        <td class="{{ $isBelowMinimum ? 'text-danger' : '' }}">
-                                            {{ $point->total_points }}
-                                        </td>
-                                        <td>{{ $eventPoints->minimum_point ?? 0 }}</td>
-                                        <td>
-                                            @if ($isBelowMinimum)
-                                                <span class="badge bg-danger text-white p-3">Kurang</span>
-                                            @else
-                                                <span class="badge bg-success text-white p-3">Cukup</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+        <div class="m-cards">
+            @forelse ($userPoints as $point)
+                @php
+                    $isBelow = $point->total_points < $minPt;
+                    $uName = $point->user->name ?? '-';
+                    $init = collect(explode(' ', trim($uName)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                @endphp
+                <div class="m-card">
+                    <div class="m-card-row">
+                        <div class="person"><span class="avatar">{{ $init }}</span><div><strong>{{ $uName }}</strong><small>Min. {{ $minPt }} pts</small></div></div>
+                        <span class="pts {{ $isBelow ? 'pts-neg' : 'pts-pos' }}">{{ $point->total_points }} pts</span>
                     </div>
-               </div>
-            </div>
+                    <div class="m-card-row">
+                        <span class="muted">Status</span>
+                        @if ($isBelow)
+                            <span class="status st-REJECTED"><span class="dot"></span>Kurang</span>
+                        @else
+                            <span class="status st-APPROVED"><span class="dot"></span>Cukup</span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data poin bulan ini</span></div>
+            @endforelse
         </div>
-    </section>
-</div>
+    </div>
 @endsection
-
-@push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-@endpush

@@ -17,7 +17,7 @@ class User extends Authenticatable Implements MustVerifyEmail
 
     protected $primaryKey = 'id';
 
-    public $increamenting = false;
+    public $incrementing = false;
 
     protected $keyType = 'string';
 
@@ -35,6 +35,7 @@ class User extends Authenticatable Implements MustVerifyEmail
         'angkatan',
         'email',
         'password',
+        'role',
     ];
 
     /**

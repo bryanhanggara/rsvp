@@ -1,82 +1,56 @@
 @extends('layouts.app')
 
-@section('title','Berita')
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Akumulasi Poin')
 
 @section('main')
-@if(session('success'))
-<script>
-    Swal.fire({
-        icon: 'success',
-        text: '{{ session('success') }}'
-    });
-</script>
-@endif
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Acara</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item">Acara
+    <div class="page-head">
+        <div>
+            <h1>Akumulasi poin per bulan</h1>
+            <p>Standar minimum dihitung 50% dari total acara berkategori Akumulasi</p>
+        </div>
+    </div>
 
-                </div>
-            </div>
+    <div class="panel">
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bulan</th>
+                        <th>Tahun</th>
+                        <th class="r">Total poin</th>
+                        <th class="r">Standar minimum (50%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($pointsPerMonth as $point)
+                        <tr>
+                            <td><strong style="font-weight:600">{{ $month[$point->bulan] ?? $point->bulan }}</strong></td>
+                            <td class="num secondary">{{ $point->tahun }}</td>
+                            <td class="r"><span class="pts">{{ $point->total_point }} pts</span></td>
+                            <td class="r"><span class="pts pts-pos">{{ $point->minimum_point }} pts</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada acara berkategori Akumulasi</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
-        <div class="section-body">
-            <div class="row">
-                <div class="col-12">
-                    <div class="card">
-                                            
-                        <div class="card-body">
-                            <div class="container-fluid">
-                                <h2>Akumulasi Point</h2>
-                                <table class="table table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Bulan</th>
-                                            <th>Tahun</th>
-                                            <th>Total Point</th>
-                                            <th>Standart Point</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($pointsPerMonth as $point)
-                                            <tr>
-                                                <td>{{ $month[$point->bulan] }}</td>
-                                                <td>{{ $point->tahun }}</td>
-                                                <td>{{ $point->total_point }}</td>
-                                                <td>{{ $point->minimum_point }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+        <div class="m-cards">
+            @forelse ($pointsPerMonth as $point)
+                <div class="m-card">
+                    <div class="m-card-row">
+                        <strong>{{ $month[$point->bulan] ?? $point->bulan }} {{ $point->tahun }}</strong>
+                        <span class="pts pts-pos">Min. {{ $point->minimum_point }} pts</span>
+                    </div>
+                    <div class="m-card-row">
+                        <span class="muted">Total acara akumulasi</span>
+                        <span class="num">{{ $point->total_point }} pts</span>
                     </div>
                 </div>
-            </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada acara berkategori Akumulasi</span></div>
+            @endforelse
         </div>
-    </section>
-</div>
+    </div>
 @endsection
-
-@push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-@endpush

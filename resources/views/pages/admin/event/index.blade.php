@@ -1,125 +1,108 @@
 @extends('layouts.app')
 
-@section('title','Berita')
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Kelola Acara')
 
 @section('main')
-@if(session('success'))
-<script>
-    Swal.fire({
-        icon: 'success',
-        text: '{{ session('success') }}'
-    });
-</script>
-@endif
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Acara</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item">Acara
+    <div class="page-head">
+        <div>
+            <h1>Kelola acara</h1>
+            <p>{{ $events->count() }} acara ditampilkan</p>
+        </div>
+        <a href="{{ route('event.create') }}" class="btn btn-primary">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Tambah acara
+        </a>
+    </div>
 
-                </div>
-            </div>
+    <div class="panel">
+        <div class="panel-head">
+            <form method="GET" action="{{ route('event.index') }}" class="toolbar">
+                <select name="priode" id="priode" class="input" onchange="this.form.submit()">
+                    <option value="ALL" {{ $selectedPeriod === 'ALL' ? 'selected' : '' }}>Semua periode</option>
+                    @foreach ($availablePeriods as $period)
+                        <option value="{{ $period }}" {{ $period == $selectedPeriod ? 'selected' : '' }}>{{ $period }}</option>
+                    @endforeach
+                </select>
+            </form>
         </div>
 
-        <div class="section-body">
-            <div class="row">
-                <div class="col-12">
-                    <div class="card">
-                        
-                        <div class="card-header">
-                            <a href="{{route('event.create')}}" class="btn btn-primary">
-                                Tambah Acara
-                            </a>
-                        </div>
-                        
-                        <div class="card-body">
-                            
-                            <form method="GET" action="{{ route('event.index') }}">
-                                <label for="priode">Filter Priode:</label>
-                                <select name="priode" id="priode" onchange="this.form.submit()" class="form-control">
-                                    @foreach ($availablePeriods as $period)
-                                        <option value="{{ $period }}" {{ $period == $selectedPeriod ? 'selected' : '' }}>
-                                            {{ $period}}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </form>
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama acara</th>
+                        <th>Tanggal</th>
+                        <th>Kategori</th>
+                        <th class="r">Poin</th>
+                        <th class="r">RSVP</th>
+                        <th class="r">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($events as $item)
+                        @php
+                            $pt = (float) $item->point == (int) $item->point ? (int) $item->point : $item->point;
+                            $cat = $item->category === 'akumulasi' ? 'akumulasi' : 'tambahan';
+                        @endphp
+                        <tr>
+                            <td>
+                                <strong style="font-weight:600">{{ $item->name }}</strong><br>
+                                <small class="muted">{{ $item->priode }}</small>
+                            </td>
+                            <td class="num secondary">{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') }}</td>
+                            <td><span class="cat-pill cat-{{ $cat }}">{{ ucfirst($cat) }}</span></td>
+                            <td class="r num">{{ $pt }}</td>
+                            <td class="r num">
+                                {{ $item->rsvp_count }}
+                                @if ($item->pending_rsvp_count > 0)
+                                    <span class="status st-PENDING" style="margin-left:6px">{{ $item->pending_rsvp_count }}</span>
+                                @endif
+                            </td>
+                            <td class="r">
+                                <div style="display:inline-flex;gap:6px">
+                                    <a href="{{ route('event.show', $item->id) }}" class="btn btn-ghost btn-sm">Detail</a>
+                                    <a href="{{ route('event.edit', $item->id) }}" class="btn btn-ghost btn-icon" title="Edit" aria-label="Edit">
+                                        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4.5 19.5h4l10-10-4-4-10 10zM13 7l4 4"/></svg>
+                                    </a>
+                                    <form id="del-ev-{{ $item->id }}" action="{{ route('event.destroy', $item->id) }}" method="POST" style="display:none">
+                                        @csrf
+                                        @method('DELETE')
+                                    </form>
+                                    <button type="button" class="btn btn-danger-ghost btn-icon" title="Hapus" aria-label="Hapus" onclick="openConfirmForm('del-ev-{{ $item->id }}', 'Hapus acara', 'Hapus {{ addslashes($item->name) }} beserta seluruh RSVP terkait?', 'Hapus')">
+                                        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 12.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-12.5"/></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada acara pada periode ini</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-                            <br>
-                            <div class="table-responsive">
-                                <table class="table-striped table"
-                                    id="table-1">
-                                    <thead>
-                                        <tr>
-                                            <th>Nama</th>
-                                            <th>Priode</th>
-                                            <th>Kategori</th>
-                                            <th>Deskripsi</th>
-                                            <th>Poin</th>
-                                            <th>Waktu</th>
-                                            <th>More</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                         
-                                        
-                                        @forelse ($events as $item)
-                                        <tr>
-                                             <td>{{$item->name}}</td>
-                                             <td>{{$item->priode}}</td>
-                                             <td>{{$item->category}}</td>
-                                             <td>{{strip_tags($item->description)}}</td>
-                                             <td>
-                                               {{$item->point}}
-                                             </td>
-                                            <td>{{$item->date}}</td>
-                                             <td>
-                                                <a href="{{route('event.show', $item->id)}}" class="btn btn-success"><i class="fa fa-eye"></i></a>
-                                                <a href="" class="btn btn-warning"><i class="fa fa-pen"></i></a>
-                                                <a href="#" class="btn btn-danger" onclick="event.preventDefault(); if (confirm('Hapus acara ini beserta semua RSVP-nya?')) this.nextElementSibling.submit();"><i class="fa fa-trash"></i></a>
-                                                <form action="{{route('event.destroy', $item->id)}}" method="post" style="display: none;">
-                                                    @csrf
-                                                    @method('delete')
-                                                </form>
-                                             </td>
-                                        </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="12" class="text-center">Data Kosong</td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                                {{-- {{ $services->links('vendor.pagination.bootstrap-5') }} --}}
-                            </div>
-                           
+        <div class="m-cards">
+            @forelse ($events as $item)
+                @php
+                    $cat = $item->category === 'akumulasi' ? 'akumulasi' : 'tambahan';
+                @endphp
+                <div class="m-card">
+                    <div class="m-card-top">
+                        <div>
+                            <strong style="font-size:14px">{{ $item->name }}</strong><br>
+                            <small class="muted">{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') }} &middot; {{ $item->rsvp_count }} RSVP{{ $item->pending_rsvp_count > 0 ? ' · ' . $item->pending_rsvp_count . ' menunggu' : '' }}</small>
                         </div>
+                        <span class="cat-pill cat-{{ $cat }}">{{ ucfirst($cat) }}</span>
+                    </div>
+                    <div class="m-card-actions">
+                        <a href="{{ route('event.show', $item->id) }}" class="btn btn-subtle btn-sm">Verifikasi</a>
+                        <a href="{{ route('event.edit', $item->id) }}" class="btn btn-ghost btn-sm">Edit</a>
+                        <button type="button" class="btn btn-danger-ghost btn-sm" onclick="openConfirmForm('del-ev-{{ $item->id }}', 'Hapus acara', 'Hapus {{ addslashes($item->name) }} beserta seluruh RSVP terkait?', 'Hapus')">Hapus</button>
                     </div>
                 </div>
-            </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Belum ada acara pada periode ini</span></div>
+            @endforelse
         </div>
-    </section>
-</div>
+    </div>
 @endsection
-
-@push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-@endpush

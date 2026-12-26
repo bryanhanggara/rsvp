@@ -12,7 +12,7 @@ class Rsvp extends Model
 
     protected $primaryKey = 'id';
 
-    public $increamenting = false;
+    public $incrementing = false;
 
     protected $keyType = 'string';
 

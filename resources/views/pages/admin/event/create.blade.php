@@ -1,140 +1,66 @@
 @extends('layouts.app')
 
-@section('title', 'Buat Acara')
-
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Tambah Acara')
 
 @section('main')
+    <div style="margin-bottom:14px">
+        <a href="{{ route('event.index') }}" class="btn btn-ghost btn-sm">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M19 12H5m6 6-6-6 6-6"/></svg>
+            Kembali ke daftar acara
+        </a>
+    </div>
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Form</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item"><a href="#">Berita</a></div>
-                <div class="breadcrumb-item">Add Berita</div>
+    <div class="panel" style="max-width:760px">
+        <div class="panel-head">
+            <div>
+                <h3>Tambah acara baru</h3>
+                <p>Periode otomatis disesuaikan dari tanggal acara yang dipilih</p>
             </div>
         </div>
 
-        <div class="section-body">
-            <h2 class="section-title">Add Berita</h2>
+        <form action="{{ route('event.store') }}" method="POST">
+            @csrf
 
-            <div class="card">
-                <form action="{{route('event.store')}}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="form-group col-3">
-                                <label>Nama</label>
-                                <input type="text"
-                                    class="form-control @error('name')
-                                is-invalid
-                            @enderror"
-                                    name="name">
-                                @error('name')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
-                            <div class="form-group col-3">
-                                <label>Priode</label>
-                                <input type="text"
-                                    class="form-control @error('priode')
-                                is-invalid
-                            @enderror"
-                                    name="priode" value="{{ \App\Models\Event::getCurrentPeriod() }}" readonly>
-                                @error('priode')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
-                            <div class="form-group col-3">
-                                <label>Kategori</label>
-                                <select name="category"  class="form-control @error('category') is-invalid @enderror">
-                                    <option value="">Pilih Kategori</option>
-                                    <option value="akumulasi">Akumulasi</option>
-                                    <option value="tambahan">Tambahan</option>
-                                </select>
-                                @error('category')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
-                            <div class="form-group col-3">
-                                <label>Tanggal</label>
-                                <input type="date"
-                                    class="form-control @error('date')
-                                is-invalid
-                            @enderror"
-                                    name="date">
-                                @error('date')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
-                            <div class="form-group col-3">
-                                <label>Poin</label>
-                                <input type="number"
-                                    class="form-control @error('point')
-                                is-invalid
-                            @enderror"
-                                    name="point">
-                                @error('point')
-                                    <div class="invalid-feedback">
-                                        {{ $message }}
-                                    </div>
-                                @enderror
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Deskripsi Acara</label>
-                            <textarea name="description" id="description" class="tinymce" rows="10">{{ old('description') }}</textarea>
-                        </div>
-                       
-                    </div>
-                    
-                    <div class="card-footer text-right">
-                        <button class="btn btn-primary">Submit</button>
-                    </div>
-                </form>
+            <div class="field">
+                <label for="name">Nama acara</label>
+                <input id="name" type="text" name="name" value="{{ old('name') }}" class="input @error('name') is-invalid @enderror" placeholder="Contoh: Rapat Akbar Kabinet Suluh Nusa" required>
+                @error('name')<div class="err-msg">{{ $message }}</div>@enderror
             </div>
 
-        </div>
+            <div class="form-grid-2">
+                <div class="field">
+                    <label for="date">Tanggal acara</label>
+                    <input id="date" type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" class="input @error('date') is-invalid @enderror" required>
+                    @error('date')<div class="err-msg">{{ $message }}</div>@enderror
+                </div>
+                <div class="field">
+                    <label for="point">Poin</label>
+                    <input id="point" type="number" step="0.5" min="1" name="point" value="{{ old('point', 20) }}" class="input @error('point') is-invalid @enderror" required>
+                    @error('point')<div class="err-msg">{{ $message }}</div>@enderror
+                </div>
+            </div>
 
+            <div class="field">
+                <label for="category">Kategori</label>
+                <select id="category" name="category" class="input @error('category') is-invalid @enderror" required>
+                    <option value="">Pilih kategori</option>
+                    <option value="akumulasi" {{ old('category') === 'akumulasi' ? 'selected' : '' }}>Akumulasi</option>
+                    <option value="tambahan" {{ old('category') === 'tambahan' ? 'selected' : '' }}>Tambahan</option>
+                </select>
+                <small>Akumulasi = ikut menghitung target minimal 50% bulanan &middot; Tambahan = bonus poin</small>
+                @error('category')<div class="err-msg">{{ $message }}</div>@enderror
+            </div>
+
+            <div class="field">
+                <label for="description">Deskripsi</label>
+                <textarea id="description" name="description" class="input @error('description') is-invalid @enderror" placeholder="Tulis keterangan singkat kegiatan..." required>{{ old('description') }}</textarea>
+                @error('description')<div class="err-msg">{{ $message }}</div>@enderror
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+                <a href="{{ route('event.index') }}" class="btn btn-ghost">Batal</a>
+                <button type="submit" class="btn btn-primary">Buat acara</button>
+            </div>
+        </form>
+    </div>
 @endsection
-
-@push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.0/tinymce.min.js" referrerpolicy="origin"></script>
-
-    <script>
-        tinymce.init({
-          selector: 'textarea',
-          entity_encoding: 'raw',
-          plugins: 'anchor autolink charmap codesample emoticons image link lists media searchreplace table visualblocks wordcount',
-          toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table | align lineheight | numlist bullist indent outdent | emoticons charmap | removeformat',
-          
-        });
-      </script>
-    
-@endpush

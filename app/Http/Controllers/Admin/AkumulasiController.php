@@ -12,8 +12,8 @@ class AkumulasiController extends Controller
     {
         // Menghitung total point dari event per bulan
         $pointsPerMonth = Event::selectRaw('
-            MONTH(created_at) as bulan, 
-            YEAR(created_at) as tahun, 
+            MONTH(date) as bulan, 
+            YEAR(date) as tahun, 
             SUM(point) as total_point,
             SUM(point) * 0.5 as minimum_point
         ')

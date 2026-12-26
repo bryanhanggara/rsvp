@@ -1,105 +1,117 @@
 @extends('layouts.app')
 
-@section('title','Berita')
-@push('style')
-    <!-- CSS Libraries -->
-    <link rel="stylesheet"
-        href="{{ asset('library/jqvmap/dist/jqvmap.min.css') }}">
-    <link rel="stylesheet"
-        href="{{ asset('library/summernote/dist/summernote-bs4.min.css') }}">
-@endpush
+@section('title', 'Ranking Periode')
 
 @section('main')
-@if(session('success'))
-<script>
-    Swal.fire({
-        icon: 'success',
-        text: '{{ session('success') }}'
-    });
-</script>
-@endif
-<div class="main-content">
-    <section class="section">
-        <div class="section-header">
-            <h1>Ranking Beswan Terbanyak</h1>
-            <div class="section-header-breadcrumb">
-                <div class="breadcrumb-item active"><a href="#">Dashboard</a></div>
-                <div class="breadcrumb-item">Ranking Beswan Terbanyak
+    <div class="page-head">
+        <div>
+            <h1>Ranking beswan</h1>
+            <p>{{ $selectedPeriod }}</p>
+        </div>
+    </div>
 
-                </div>
+    <div class="panel">
+        <div class="panel-head">
+            <div class="pills" style="margin:0">
+                <a href="{{ route('ranking.index') }}" class="pill active">Per periode</a>
+                <a href="{{ route('admin.leaderboard.month') }}" class="pill">Per bulan</a>
             </div>
+            <form method="GET" action="{{ route('ranking.index') }}" class="toolbar">
+                <select name="periode" id="periode" class="input" onchange="this.form.submit()">
+                    @foreach ($availablePeriods as $period)
+                        <option value="{{ $period }}" {{ $selectedPeriod == $period ? 'selected' : '' }}>{{ $period }}</option>
+                    @endforeach
+                </select>
+            </form>
         </div>
 
-        <div class="section-body">
-            <div class="card p-5">        
-                <div class="card-body">
-                  <!-- Filter Periode -->
-                <form method="GET" action="{{ route('ranking.index') }}">
-                        <label for="periode">Pilih Periode:</label>
-                        <select name="periode" id="periode" class="form-control d-inline" onchange="this.form.submit()">
-                            @foreach($availablePeriods as $period)
-                                <option value="{{ $period }}" {{ $selectedPeriod == $period ? 'selected' : '' }}>
-                                    {{ $period }}
-                                </option>
-                            @endforeach
-                        </select>
-                        
-                </form>
-                    <!-- Tabel Ranking -->
-                <table class="table table-striped mt-4">
-                    <thead>
+        @if ($ranking->isNotEmpty())
+            <div class="podium">
+                @foreach ($ranking->take(3) as $i => $user)
+                    @php $pt = (float) ($user->total_points ?? 0); $ptFmt = $pt == (int) $pt ? (int) $pt : $pt; @endphp
+                    <div class="pod rank-{{ $i + 1 }}">
+                        @if ($i === 0)
+                            <svg class="orn orn-spin" style="width:42px;height:42px;right:12px;bottom:12px;opacity:.88;animation-duration:28s" aria-hidden="true"><use href="#m-spark"/></svg>
+                        @elseif ($i === 1)
+                            <svg class="orn orn-sub" style="width:44px;height:44px;right:10px;bottom:8px" aria-hidden="true"><use href="#m-bolt"/></svg>
+                        @else
+                            <svg class="orn orn-sub" style="width:44px;height:44px;right:10px;bottom:8px" aria-hidden="true"><use href="#m-flower"/></svg>
+                        @endif
+                        <div class="pod-head"><span>Peringkat {{ $i + 1 }}</span><span>{{ $user->total_rsvp ?? 0 }} acara</span></div>
+                        <strong>{{ $user->name }}</strong>
+                        <small>{{ $user->departement ?: 'Beswan' }}</small>
+                        <div class="pod-pts">{{ $ptFmt }} pts</div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="d-table table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Nama beswan</th>
+                        <th class="r">Hadir</th>
+                        <th>Kegiatan yang diikuti</th>
+                        <th class="r">Total poin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($ranking as $index => $user)
+                        @php
+                            $pt = (float) ($user->total_points ?? 0);
+                            $ptFmt = $pt == (int) $pt ? (int) $pt : $pt;
+                            $init = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                        @endphp
                         <tr>
-                            <th>Ranking</th>
-                            <th>Nama Beswan</th>
-                            <th>Point diperoleh</th>
-                            <th>Total Kegiatan yang hadir</th>
-                            <th>Kegiatan yang hadir</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($ranking as $index => $user)
-                            <tr>
-                                <td>
-                                    
-                                        @if ($index == 0)
-                                            🥇
-                                        @elseif ($index == 1)
-                                            🥈
-                                        @else
-                                            {{ $index + 1 }}
-                                        @endif
-                                    
-                                </td>
-                                <td>{{ $user->name }}</td>
-                                <td>{{ $user->total_points ?? 0 }}</td>
-                                <td>{{ $user->total_rsvp ?? 0 }}</td>
-                                <td>
-                                    <ul>
-                                        @foreach ($user->rsvp as $point)
-                                            <li>{{ $point->event->point }} poin - {{ $point->event->name }}</li>
+                            <td class="num muted">{{ $index + 1 }}</td>
+                            <td>
+                                <div class="person">
+                                    <span class="avatar">{{ $init }}</span>
+                                    <div><strong>{{ $user->name }}</strong><small>{{ $user->departement ?: '-' }}</small></div>
+                                </div>
+                            </td>
+                            <td class="r num secondary">{{ $user->total_rsvp ?? 0 }}</td>
+                            <td>
+                                @if ($user->rsvp->isNotEmpty())
+                                    <ul class="detail-list">
+                                        @foreach ($user->rsvp as $r)
+                                            <li><span>{{ $r->event->name ?? '-' }}</span><span class="muted num">{{ $r->event->point ?? 0 }} pts</span></li>
                                         @endforeach
                                     </ul>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                </div>
-            </div>
+                                @else
+                                    <span class="muted">-</span>
+                                @endif
+                            </td>
+                            <td class="r"><span class="pts {{ $pt > 0 ? 'pts-pos' : '' }}">{{ $ptFmt }} pts</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data</span></div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    </section>
-</div>
+
+        <div class="m-cards">
+            @forelse ($ranking as $index => $user)
+                @php
+                    $pt = (float) ($user->total_points ?? 0);
+                    $ptFmt = $pt == (int) $pt ? (int) $pt : $pt;
+                    $init = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                @endphp
+                <div class="m-card">
+                    <div class="m-card-row">
+                        <div class="person">
+                            <span class="avatar">{{ $init }}</span>
+                            <div><strong>#{{ $index + 1 }} {{ $user->name }}</strong><small>{{ $user->departement ?: '-' }} &middot; {{ $user->total_rsvp ?? 0 }} acara</small></div>
+                        </div>
+                        <span class="pts {{ $pt > 0 ? 'pts-pos' : '' }}">{{ $ptFmt }} pts</span>
+                    </div>
+                </div>
+            @empty
+                <div class="empty"><svg class="empty-orn" aria-hidden="true"><use href="#m-bolt"/></svg><span>Tidak ada data</span></div>
+            @endforelse
+        </div>
+    </div>
 @endsection
-
-@push('scripts')
-    <!-- JS Libraies -->
-    <script src="{{ asset('library/simpleweather/jquery.simpleWeather.min.js') }}"></script>
-    <script src="{{ asset('library/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/jquery.vmap.min.js') }}"></script>
-    <script src="{{ asset('library/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-    <script src="{{ asset('library/summernote/dist/summernote-bs4.min.js') }}"></script>
-    <script src="{{ asset('library/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
-
-    <!-- Page Specific JS File -->
-    <script src="{{ asset('js/page/index-0.js') }}"></script>
-@endpush

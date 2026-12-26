@@ -22,8 +22,8 @@ Route::prefix('admin')->middleware('auth','isAdmin')->group(function(){
     Route::get('/ranking', [HomeController::class, 'rankingBeswan'])->name('ranking.index');
     Route::get('/leaderboard-month', [HomeController::class, 'monthlyLeaderboard'])->name('admin.leaderboard.month');
     Route::get('/points', [HomeController::class, 'pointsByMonth'])->name('admin.pointsByMonth');
-    Route::get('/admin/total-point-event-per-bulan', [AkumulasiController::class, 'totalPointEventPerBulan'])->name('admin.total.point.event.perbulan');
-    Route::get('/admin/export-points', [HomeController::class, 'exportPoints'])->name('admin.exportPoints');
+    Route::get('/total-point-event-per-bulan', [AkumulasiController::class, 'totalPointEventPerBulan'])->name('admin.total.point.event.perbulan');
+    Route::get('/export-points', [HomeController::class, 'exportPoints'])->name('admin.exportPoints');
 });
 
 Route::group(['middleware' => ['auth', 'verified']], function () {

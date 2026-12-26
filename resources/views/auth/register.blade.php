@@ -1,268 +1,123 @@
-    {{-- <x-guest-layout>
-        <form method="POST" action="{{ route('register') }}">
-            @csrf
+@extends('layouts.auth')
 
-            <!-- Name -->
-            <div>
-                <x-input-label for="name" :value="__('Name')" />
-                <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-                <x-input-error :messages="$errors->get('name')" class="mt-2" />
+@section('title', 'Daftar Beswan')
+
+@section('main')
+    <div class="auth-card-head">
+        <div>
+            <h2>Daftar akun beswan</h2>
+            <p class="sub">Lengkapi data diri untuk mulai absensi kegiatan</p>
+        </div>
+        <button type="button" class="sky-toggle" onclick="toggleRsvpTheme()" aria-label="Ganti tema terang atau gelap"></button>
+    </div>
+
+    <form method="POST" action="{{ route('register') }}">
+        @csrf
+
+        <div class="form-grid-2">
+            <div class="field">
+                <label for="name">Nama lengkap</label>
+                <input id="name" type="text" name="name" value="{{ old('name') }}" class="input @error('name') is-invalid @enderror" placeholder="Nama lengkap" required autofocus>
+                @error('name')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
             </div>
 
-            <!-- Email Address -->
-            <div class="mt-4">
-                <x-input-label for="email" :value="__('Email')" />
-                <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-                <x-input-error :messages="$errors->get('email')" class="mt-2" />
-            </div>
-
-            <!-- Password -->
-            <div class="mt-4">
-                <x-input-label for="password" :value="__('Password')" />
-
-                <x-text-input id="password" class="block mt-1 w-full"
-                                type="password"
-                                name="password"
-                                required autocomplete="new-password" />
-
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
-            </div>
-
-            <!-- Confirm Password -->
-            <div class="mt-4">
-                <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-                <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
-                <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-            </div>
-
-            <div class="flex items-center justify-end mt-4">
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                    {{ __('Already registered?') }}
-                </a>
-
-                <x-primary-button class="ms-4">
-                    {{ __('Register') }}
-                </x-primary-button>
-            </div>
-        </form>
-    </x-guest-layout> --}}
-
-    @extends('layouts.auth')
-
-    @section('title', 'Register')
-
-    @push('style')
-        <!-- CSS Libraries -->
-        <link rel="stylesheet"
-            href="{{ asset('library/bootstrap-social/bootstrap-social.css') }}">
-            
-    @endpush
-
-    @section('main')
-        <div class="card card-primary">
-            <div class="card-header">
-                <h4>Registerr</h4>
-            </div>
-
-            <div class="card-body">
-                <form method="POST"
-                    action="{{route('register')}}"
-                    class="needs-validation"
-                    novalidate="">@csrf
-                    <div class="form-group">
-                        <label for="email">Email</label>
-                        <input id="email"
-                            type="email"
-                            class="form-control @error('email') is-invalid @enderror"
-                            name="email"
-                            tabindex="1"
-                            required
-                            autofocus>
-                    
-                        @error('email')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-                    <div class="form-group">
-                        <label for="name">Nama</label>
-                        <input id="name"
-                            type="text"
-                            class="form-control @error('name') is-invalid @enderror"
-                            name="name"
-                            tabindex="1"
-                            required
-                            autofocus>
-                    
-                        @error('email')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-                    <div class="form-group">
-                        <label for="gen">Gen</label>
-                        <select name="gen" class="form-control @error('gen') is-invalid @enderror">
-                            <option value="">Pilih</option>
-                            <option value="7">7</option>
-                            <option value="8">8</option>
-                            <option value="9">9</option>
-                            <option value="10">10</option>
-                            <option value="11">11</option>
-                            <option value="12">12</option>
-                        </select>
-                    
-                        @error('gen')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-
-                    <div class="form-group">
-                        <label for="departement">Departemen</label>
-                        <select name="departement" class="form-control @error('departement') is-invalid @enderror">
-                            <option value="">Pilih</option>
-                            <option value="Internal">Internal</option>
-                            <option value="Eksternal">Eksternal</option>
-                            <option value="Medinfo">Medinfo</option>
-                            <option value="Riedu">Riedu</option>
-                            <option value="EnB">EnB</option>
-                        </select>
-                    
-                        @error('departement')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-
-                    <div class="form-group">
-                        <label for="comdev">Community Development</label>
-                        <select name="comdev" class="form-control @error('comdev') is-invalid @enderror">
-                            <option value="">Pilih</option>
-                            <option value="kriwess">kriwess</option>
-                            <option value="bank sampah">bank sampah</option>
-                            <option value="eco enzym">eco enzym</option>
-                            <option value="Bank Sampah BTN">Bank Sampah BTN</option>
-                            <option value="Budidaya Cacing">Budidaya Cacing</option>
-                            <option value="Diwash">Diwash</option>
-                        </select>
-                    
-                        @error('comdev')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-
-                    {{-- Tahun Angkatan Otomatis --}}
-                <div class="form-group">
-                    <label for="angkatan">Tahun Angkatan</label>
-
-                    <select
-                        id="angkatan"
-                        name="angkatan"
-                        class="form-control @error('angkatan') is-invalid @enderror"
-                        required
-                    >
-                        <option value="">Pilih Tahun Angkatan</option>
-
-                        @for ($tahun = 2020; $tahun <= (int) date('Y'); $tahun++)
-                            <option
-                                value="{{ $tahun }}"
-                                {{ old('angkatan') == $tahun ? 'selected' : '' }}
-                            >
-                                {{ $tahun }}
-                            </option>
-                        @endfor
-                    </select>
-
-                    @error('angkatan')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
-                </div>
-
-                    <div class="form-group">
-                        <label for="major">Jurusan</label>
-                        <input id="major"
-                            type="text"
-                            class="form-control @error('major') is-invalid @enderror"
-                            name="major"
-                            tabindex="1"
-                            required
-                            autofocus>
-                    
-                        @error('major')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                        
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input id="password"
-                            type="password"
-                            class="form-control  @error('password') is-invalid @enderror"
-                            name="password"
-                            tabindex="2"
-                            required>
-                        @error('password')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                    </div>
-                    <div class="form-group">
-                        <label for="password_confirmation">Konfirmasi Passsword</label>
-                        <input id="password_confirmation"
-                            type="password"
-                            class="form-control  @error('password_confirmation') is-invalid @enderror"
-                            name="password_confirmation"
-                            tabindex="2"
-                            required>
-                        @error('password_confirmation')
-                            <div class="invalid-feedback">
-                                {{ $message }}
-                            </div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox"
-                                name="remember"
-                                class="custom-control-input"
-                                tabindex="3"
-                                id="remember-me">
-                            <label class="custom-control-label"
-                                for="remember-me">Remember Me</label>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <button type="submit"
-                            class="btn btn-primary btn-lg btn-block"
-                            tabindex="4">
-                            Login
-                        </button>
-                    </div>
-                </form>
-            
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}" class="input @error('email') is-invalid @enderror" placeholder="nama@email.com" required>
+                @error('email')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
             </div>
         </div>
-    @endsection
+
+        <div class="form-grid-2">
+            <div class="field">
+                <label for="gen">Gen</label>
+                <select id="gen" name="gen" class="input @error('gen') is-invalid @enderror" required>
+                    <option value="">Pilih gen</option>
+                    @foreach ([7, 8, 9, 10, 11, 12] as $g)
+                        <option value="{{ $g }}" {{ old('gen') == $g ? 'selected' : '' }}>{{ $g }}</option>
+                    @endforeach
+                </select>
+                @error('gen')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="angkatan">Tahun angkatan</label>
+                <select id="angkatan" name="angkatan" class="input @error('angkatan') is-invalid @enderror" required>
+                    <option value="">Pilih angkatan</option>
+                    @for ($tahun = 2020; $tahun <= (int) date('Y'); $tahun++)
+                        <option value="{{ $tahun }}" {{ old('angkatan') == $tahun ? 'selected' : '' }}>{{ $tahun }}</option>
+                    @endfor
+                </select>
+                @error('angkatan')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="field">
+                <label for="departement">Departemen</label>
+                <select id="departement" name="departement" class="input @error('departement') is-invalid @enderror" required>
+                    <option value="">Pilih departemen</option>
+                    @foreach (['Internal', 'Eksternal', 'Medinfo', 'Riedu', 'EnB'] as $dept)
+                        <option value="{{ $dept }}" {{ old('departement') == $dept ? 'selected' : '' }}>{{ $dept }}</option>
+                    @endforeach
+                </select>
+                @error('departement')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="comdev">Community Development</label>
+                <select id="comdev" name="comdev" class="input @error('comdev') is-invalid @enderror" required>
+                    <option value="">Pilih comdev</option>
+                    @foreach (['kriwess', 'bank sampah', 'eco enzym', 'Bank Sampah BTN', 'Budidaya Cacing', 'Diwash'] as $cd)
+                        <option value="{{ $cd }}" {{ old('comdev') == $cd ? 'selected' : '' }}>{{ $cd }}</option>
+                    @endforeach
+                </select>
+                @error('comdev')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="major">Jurusan</label>
+            <input id="major" type="text" name="major" value="{{ old('major') }}" class="input @error('major') is-invalid @enderror" placeholder="Contoh: Sistem Informasi" required>
+            @error('major')
+                <div class="err-msg">{{ $message }}</div>
+            @enderror
+        </div>
+
+        <div class="form-grid-2">
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" class="input @error('password') is-invalid @enderror" placeholder="Minimal 8 karakter" required>
+                @error('password')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="password_confirmation">Konfirmasi password</label>
+                <input id="password_confirmation" type="password" name="password_confirmation" class="input @error('password_confirmation') is-invalid @enderror" placeholder="Ulangi password" required>
+                @error('password_confirmation')
+                    <div class="err-msg">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Daftar Beswan</button>
+
+        <div class="auth-links" style="justify-content:center">
+            <span>Sudah punya akun? <a href="{{ route('login') }}">Masuk</a></span>
+        </div>
+    </form>
+@endsection
