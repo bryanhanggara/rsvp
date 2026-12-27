@@ -76,10 +76,11 @@
                     <span>Akumulasi Poin</span>
                 </a>
 
-                <div class="sb-label">Lainnya</div>
-                <a href="{{ route('dashboard.user') }}" class="nav-btn">
-                    <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8h13.5m0 0-3-3m3 3-3 3M19.5 16H6m0 0 3-3m-3 3 3 3"/></svg></span>
+                <div class="sb-label">Ganti Mode</div>
+                <a href="{{ route('dashboard.user') }}" class="nav-btn nav-switch-beswan">
+                    <span class="ico-box"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8h13.5m0 0-3-3m3 3-3 3M19.5 16H6m0 0 3-3m-3 3 3 3"/></svg></span>
                     <span>Tampilan Beswan</span>
+                    <span class="nav-pill">Beswan</span>
                 </a>
             </nav>
 

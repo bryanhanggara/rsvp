@@ -61,10 +61,11 @@
                 </a>
 
                 @if ($u && in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true))
-                    <div class="sb-label">Admin</div>
-                    <a href="{{ route('dashboard.admin') }}" class="nav-btn">
-                        <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>
+                    <div class="sb-label">Mode Admin</div>
+                    <a href="{{ route('dashboard.admin') }}" class="nav-btn nav-switch-admin">
+                        <span class="ico-box"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>
                         <span>Panel Admin</span>
+                        <span class="nav-pill">Admin</span>
                     </a>
                 @endif
             </nav>
@@ -105,6 +106,9 @@
                     <h2 class="tb-title">@yield('title', 'Beranda')</h2>
                 </div>
                 <div class="tb-right">
+                    @if ($u && in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true))
+                        <a href="{{ route('dashboard.admin') }}" class="tb-admin-pill">Panel Admin &rarr;</a>
+                    @endif
                     <button type="button" class="sky-toggle" onclick="toggleRsvpTheme()" aria-label="Ganti tema terang atau gelap"></button>
                 </div>
             </header>
