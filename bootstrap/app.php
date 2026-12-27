@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\IsInternal;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts(at: [
             '^(www\.)?absen\.pkseunsri\.org$',
         ]);
+        $middleware->append(SecurityHeaders::class);
         $middleware->alias([
             'isAdmin' => IsInternal::class
         ]);

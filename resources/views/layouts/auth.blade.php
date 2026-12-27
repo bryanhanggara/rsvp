@@ -19,6 +19,7 @@
 
 <body>
     @include('partials.rsvp-ornaments')
+    @include('sweetalert::alert')
 
     <section class="auth-split">
         <div class="auth-visual">
