@@ -113,11 +113,18 @@
             var shown = initial;
             var wrap = document.createElement('div');
             wrap.className = 'see-more-wrap';
+            var isDesktopOnly = el.classList.contains('d-table') || !!el.closest('.d-table');
+            var isMobileOnly = el.classList.contains('m-cards') || !!el.closest('.m-cards');
+            if (isDesktopOnly) wrap.classList.add('d-table');
+            if (isMobileOnly) wrap.classList.add('m-cards');
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'see-more-btn';
             wrap.appendChild(btn);
-            el.parentNode.insertBefore(wrap, el.nextSibling);
+            var anchor = el.tagName === 'TBODY'
+                ? (el.closest('.table-wrap') || el.closest('table') || el)
+                : el;
+            anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
 
             var chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
