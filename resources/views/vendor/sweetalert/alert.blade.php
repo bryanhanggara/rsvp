@@ -5,34 +5,29 @@
 
     var VARIANT_META = {
         success: {
-            tag: 'Berhasil',
-            btn: 'Mantap, lanjut',
-            autoMs: 4500,
-            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="m5 12.6 4.6 4.6L19 7.8"/></svg>'
+            btn: 'Oke',
+            autoMs: 3800,
+            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="m5 12.6 4.6 4.6L19 7.8"/></svg>'
         },
         error: {
-            tag: 'Gagal',
             btn: 'Mengerti',
             autoMs: 0,
-            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path class="draw-path" d="M16 8 8 16M8 8l8 8"/></svg>'
+            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="draw-path" d="M16 8 8 16M8 8l8 8"/></svg>'
         },
         warning: {
-            tag: 'Perhatian',
-            btn: 'Oke, paham',
+            btn: 'Oke',
             autoMs: 0,
-            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M12 8.2v5.4"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none"/></svg>'
+            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="draw-path" d="M12 8.2v5.4"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor" stroke="none"/></svg>'
         },
         info: {
-            tag: 'Info',
-            btn: 'Siap',
-            autoMs: 4500,
-            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path class="draw-path" d="M12 10.6v6"/><circle cx="12" cy="7.4" r="1.1" fill="currentColor" stroke="none"/></svg>'
+            btn: 'Oke',
+            autoMs: 3800,
+            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="draw-path" d="M12 10.6v6"/><circle cx="12" cy="7.4" r="1.1" fill="currentColor" stroke="none"/></svg>'
         },
         question: {
-            tag: 'Konfirmasi',
             btn: 'Ya, lanjutkan',
             autoMs: 0,
-            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M9.4 9.5a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 3.9"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor" stroke="none"/></svg>'
+            svg: '<svg class="rsvp-pop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M9.4 9.5a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 3.9"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor" stroke="none"/></svg>'
         }
     };
 
@@ -64,7 +59,7 @@
             bg.classList.remove('open');
             setTimeout(function () {
                 if (bg.parentNode) bg.parentNode.removeChild(bg);
-            }, 260);
+            }, 220);
         }
         if (typeof resolveFn === 'function') {
             resolveFn({ isConfirmed: !!confirmed, isDismissed: !confirmed });
@@ -120,7 +115,7 @@
             if (!VARIANT_META[type]) type = 'info';
             var meta = VARIANT_META[type];
 
-            var title = cfg.title || meta.tag;
+            var title = cfg.title || 'Info';
             var text = cfg.text || cfg.html || '';
             var showCancel = !!cfg.showCancelButton;
             var rawConfirm = cfg.confirmButtonText ? String(cfg.confirmButtonText).trim() : '';
@@ -130,19 +125,13 @@
             var cancelText = cfg.cancelButtonText || 'Batal';
             var autoMs = showCancel ? 0 : (typeof cfg.timer === 'number' ? cfg.timer : meta.autoMs);
 
-            if (activeBg) {
-                closePopup(null, false);
-            }
+            if (activeBg) closePopup(null, false);
 
             var bg = document.createElement('div');
             bg.className = 'rsvp-pop-bg';
             bg.setAttribute('role', 'dialog');
             bg.setAttribute('aria-modal', 'true');
             bg.setAttribute('aria-label', String(title));
-
-            var sparksHtml = type === 'success'
-                ? '<div class="rsvp-pop-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'
-                : '';
 
             var barHtml = autoMs > 0
                 ? '<div class="rsvp-pop-bar-wrap" aria-hidden="true"><div class="rsvp-pop-bar"></div></div>'
@@ -154,20 +143,11 @@
 
             bg.innerHTML =
                 '<div class="rsvp-pop is-' + type + '">' +
-                    '<div class="rsvp-pop-hero">' +
-                        '<svg class="orn orn-spin" style="width:130px;height:130px;right:-34px;bottom:-48px;opacity:.18" aria-hidden="true"><use href="#ast-ice"/></svg>' +
-                        '<svg class="orn" style="width:52px;height:52px;left:18px;top:16px;opacity:.75" aria-hidden="true"><use href="#m-flower"/></svg>' +
-                        '<svg class="orn" style="width:24px;height:24px;left:78px;top:52px;opacity:.9" aria-hidden="true"><use href="#p-spark"/></svg>' +
-                        '<button type="button" class="rsvp-pop-close" data-rsvp-close aria-label="Tutup">' +
-                            '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
-                        '</button>' +
-                    '</div>' +
-                    '<div class="rsvp-pop-emblem-wrap">' +
-                        sparksHtml +
-                        '<div class="rsvp-pop-emblem"><div class="rsvp-pop-emblem-inner">' + meta.svg + '</div></div>' +
-                    '</div>' +
+                    '<button type="button" class="rsvp-pop-close" data-rsvp-close aria-label="Tutup">' +
+                        '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+                    '</button>' +
                     '<div class="rsvp-pop-body">' +
-                        '<div class="rsvp-pop-tag">' + esc(meta.tag) + '</div>' +
+                        '<div class="rsvp-pop-emblem"><div class="rsvp-pop-emblem-inner">' + meta.svg + '</div></div>' +
                         '<div class="rsvp-pop-title">' + esc(title) + '</div>' +
                         (text ? '<div class="rsvp-pop-text">' + esc(text) + '</div>' : '') +
                         '<div class="rsvp-pop-actions">' +
