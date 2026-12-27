@@ -15,6 +15,10 @@ class HomeController extends Controller
 {
     public function index(Request $request)
     {
+        if (in_array(strtoupper(Auth::user()->role ?? ''), ['INTERNAL', 'ADMIN'], true)) {
+            return redirect()->route('dashboard.admin');
+        }
+
         $month = $request->input('month', '');
         $year = $request->input('year', date('Y'));
 
