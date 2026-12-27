@@ -57,6 +57,10 @@
                     <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M8 3.2v3.3M16 3.2v3.3M3.5 9.5h17"/></svg></span>
                     <span>Kelola Acara</span>
                 </a>
+                <a href="{{ route('admin.members.index') }}" class="nav-btn {{ request()->routeIs('admin.members.*') ? 'active' : '' }}">
+                    <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20.5v-1.8a3.7 3.7 0 0 0-3.7-3.7H6.7A3.7 3.7 0 0 0 3 18.7v1.8"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20.5v-1.8a3.6 3.6 0 0 0-2.7-3.5M15.8 4.2a3.5 3.5 0 0 1 0 6.6"/></svg></span>
+                    <span>Kelola Anggota</span>
+                </a>
                 <a href="{{ route('ranking.index') }}" class="nav-btn {{ request()->routeIs('ranking.index') ? 'active' : '' }}">
                     <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h11v4.5a5.5 5.5 0 0 1-11 0z"/><path d="M6.5 6.5H4v2a2.5 2.5 0 0 0 2.5 2.5M17.5 6.5H20v2a2.5 2.5 0 0 1-2.5 2.5M12 14.5v4.5M8.5 19h7"/></svg></span>
                     <span>Ranking Periode</span>
@@ -74,13 +78,6 @@
                 <a href="{{ route('admin.total.point.event.perbulan') }}" class="nav-btn {{ $isAkum ? 'active' : '' }}">
                     <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 7.5h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></span>
                     <span>Akumulasi Poin</span>
-                </a>
-
-                <div class="sb-label">Ganti Mode</div>
-                <a href="{{ route('dashboard.user') }}" class="nav-btn nav-switch-beswan">
-                    <span class="ico-box"><svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8h13.5m0 0-3-3m3 3-3 3M19.5 16H6m0 0 3-3m-3 3 3 3"/></svg></span>
-                    <span>Tampilan Beswan</span>
-                    <span class="nav-pill">Beswan</span>
                 </a>
             </nav>
 
