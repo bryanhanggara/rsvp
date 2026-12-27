@@ -88,7 +88,7 @@
                 <span>Belum ada acara pada filter bulan dan tahun ini</span>
             </div>
         @else
-            <div class="events-grid">
+            <div class="events-grid" data-see-more="6" data-see-more-mobile="4" data-see-more-step="6" data-see-more-label="acara">
                 @foreach ($events as $item)
                     @php
                         $rsvp = $userRsvpsByEvent->get($item->id);
@@ -144,7 +144,7 @@
                     <p>Status tiap acara periode ini</p>
                 </div>
             </div>
-            <div class="list-stack">
+            <div class="list-stack" data-see-more="5" data-see-more-mobile="5" data-see-more-step="8" data-see-more-label="progres">
                 @forelse ($currentPeriodEvents as $ev)
                     @php
                         $r = $userRsvpsByEvent->get($ev->id);

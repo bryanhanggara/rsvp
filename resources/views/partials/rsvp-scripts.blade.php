@@ -92,6 +92,69 @@
         if (e.key === 'Escape') window.closeRsvpModal();
     });
 
+    function initSeeMore() {
+        var containers = document.querySelectorAll('[data-see-more]');
+        if (!containers.length) return;
+        var isMobile = window.innerWidth <= 640;
+
+        containers.forEach(function (el) {
+            if (el.dataset.smReady === '1') return;
+            el.dataset.smReady = '1';
+
+            var items = Array.prototype.slice.call(el.children);
+            var deskCount = parseInt(el.dataset.seeMore || '6', 10);
+            var mobCount = parseInt(el.dataset.seeMoreMobile || String(deskCount), 10);
+            var initial = isMobile ? mobCount : deskCount;
+            var step = parseInt(el.dataset.seeMoreStep || '8', 10);
+            var label = el.dataset.seeMoreLabel || 'item';
+
+            if (items.length <= initial) return;
+
+            var shown = initial;
+            var wrap = document.createElement('div');
+            wrap.className = 'see-more-wrap';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'see-more-btn';
+            wrap.appendChild(btn);
+            el.parentNode.insertBefore(wrap, el.nextSibling);
+
+            var chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+            function render() {
+                items.forEach(function (item, idx) {
+                    item.classList.toggle('sm-hidden', idx >= shown);
+                });
+                var remain = items.length - shown;
+                if (remain > 0) {
+                    btn.classList.remove('is-open');
+                    btn.innerHTML = 'Lihat ' + remain + ' ' + label + ' lainnya ' + chev;
+                } else {
+                    btn.classList.add('is-open');
+                    btn.innerHTML = 'Tampilkan lebih sedikit ' + chev;
+                }
+            }
+
+            btn.addEventListener('click', function () {
+                if (shown < items.length) {
+                    shown = Math.min(items.length, shown + step);
+                } else {
+                    shown = initial;
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                render();
+            });
+
+            render();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSeeMore);
+    } else {
+        initSeeMore();
+    }
+
     const saved = (function () { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } })();
     window.applyRsvpTheme(saved);
 })();

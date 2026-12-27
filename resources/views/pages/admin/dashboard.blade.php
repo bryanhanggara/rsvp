@@ -128,7 +128,7 @@
                     <p>Ketuk untuk langsung meninjau</p>
                 </div>
             </div>
-            <div class="list-stack">
+            <div class="list-stack" data-see-more="5" data-see-more-mobile="5" data-see-more-step="8" data-see-more-label="antrean">
                 @forelse ($pendingRsvps as $r)
                     <div class="list-row">
                         <div class="list-top">
