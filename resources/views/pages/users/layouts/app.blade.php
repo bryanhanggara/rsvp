@@ -60,7 +60,7 @@
                     <span>Peringkat</span>
                 </a>
 
-                @if ($u && strtolower($u->role ?? '') === 'admin')
+                @if ($u && in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true))
                     <div class="sb-label">Admin</div>
                     <a href="{{ route('dashboard.admin') }}" class="nav-btn">
                         <span class="ico-box"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>

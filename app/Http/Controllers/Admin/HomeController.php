@@ -15,7 +15,7 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $users_count = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])->count();
+        $users_count = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])->count();
         $events_count = Event::count();
         $currentPeriod = Event::getCurrentPeriod();
         $totalEvents = Event::countEventsInCurrentPeriod();
@@ -59,7 +59,7 @@ class HomeController extends Controller
         $currentPeriod = Event::getCurrentPeriod();
         $selectedPeriod = $request->periode ?? $currentPeriod;
 
-        $ranking = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])
+        $ranking = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])
             ->with([
                 'points' => function ($query) use ($selectedPeriod) {
                     $query->where('periode', $selectedPeriod);

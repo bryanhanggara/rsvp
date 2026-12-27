@@ -67,7 +67,7 @@ class EventController extends Controller
 
         $usersWhoRSVP = $rsvps->pluck('user_id')->toArray();
 
-        $usersWithoutRSVP = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])
+        $usersWithoutRSVP = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])
             ->whereNotIn('id', $usersWhoRSVP)
             ->orderBy('name')
             ->get();

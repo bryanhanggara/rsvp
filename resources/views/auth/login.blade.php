@@ -6,7 +6,6 @@
     <div class="auth-card-head">
         <div>
             <h2>Masuk ke portal</h2>
-            <p class="sub">Gunakan akun beswan atau admin internal</p>
         </div>
         <button type="button" class="sky-toggle" onclick="toggleRsvpTheme()" aria-label="Ganti tema terang atau gelap"></button>
     </div>

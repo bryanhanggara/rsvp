@@ -58,11 +58,11 @@ class HomeController extends Controller
             'isCurrent' => $slot['key'] === $currentPeriod,
         ], $periodSlots);
 
-        $availableYears = Event::selectRaw('YEAR(date) as y')
-            ->distinct()
-            ->orderByDesc('y')
-            ->pluck('y')
+        $availableYears = Event::pluck('date')
             ->filter()
+            ->map(fn ($d) => (int) substr((string) $d, 0, 4))
+            ->unique()
+            ->sortDesc()
             ->values();
         if ($availableYears->isEmpty()) {
             $availableYears = collect([(int) date('Y')]);
@@ -120,7 +120,7 @@ class HomeController extends Controller
         $currentPeriod = Event::getCurrentPeriod();
         $selectedPeriod = $request->periode ?? $currentPeriod;
 
-        $ranking = User::whereRaw('LOWER(COALESCE(role, "")) != ?', ['admin'])
+        $ranking = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])
             ->with(['rsvp' => function ($query) use ($selectedPeriod) {
                 $query->whereIn('status', ['APPROVED', 'HALF_TIME'])
                     ->whereHas('event', function ($q) use ($selectedPeriod) {

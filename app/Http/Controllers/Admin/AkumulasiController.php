@@ -11,17 +11,22 @@ class AkumulasiController extends Controller
     public function totalPointEventPerBulan()
     {
         // Menghitung total point dari event per bulan
-        $pointsPerMonth = Event::selectRaw('
-            MONTH(date) as bulan, 
-            YEAR(date) as tahun, 
-            SUM(point) as total_point,
-            SUM(point) * 0.5 as minimum_point
-        ')
-        ->groupBy('bulan', 'tahun')
-        ->orderBy('tahun', 'desc')
-        ->orderBy('bulan', 'desc')
-        ->where('category', 'akumulasi')
-        ->get();
+        $pointsPerMonth = Event::where('category', 'akumulasi')
+            ->orderByDesc('date')
+            ->get()
+            ->groupBy(fn ($e) => substr((string) $e->date, 0, 7))
+            ->sortKeysDesc()
+            ->map(function ($group) {
+                $sampleDate = (string) $group->first()->date;
+                $total = (float) $group->sum('point');
+                return (object) [
+                    'bulan' => (int) substr($sampleDate, 5, 2),
+                    'tahun' => (int) substr($sampleDate, 0, 4),
+                    'total_point' => $total,
+                    'minimum_point' => $total * 0.5,
+                ];
+            })
+            ->values();
 
         // Nama bulan untuk ditampilkan di view
         $month = [

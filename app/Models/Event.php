@@ -77,17 +77,21 @@ class Event extends Model
             $query->whereYear('date', $year);
         }
 
-        // Grouping berdasarkan bulan dan tahun
-        return $query->selectRaw('
-                MONTH(date) as bulan,
-                YEAR(date) as tahun,
-                SUM(point) as total_point,
-                SUM(point) * 0.5 as minimum_point
-            ')
-            ->groupBy('bulan', 'tahun')
-            ->orderBy('tahun', 'desc')
-            ->orderBy('bulan', 'desc')
-            ->first();
+        $events = $query->orderByDesc('date')->get();
+        if ($events->isEmpty()) {
+            return null;
+        }
+
+        $grouped = $events->groupBy(fn ($e) => substr((string) $e->date, 0, 7))->sortKeysDesc()->first();
+        $sampleDate = (string) $grouped->first()->date;
+        $total = (float) $grouped->sum('point');
+
+        return (object) [
+            'bulan' => (int) substr($sampleDate, 5, 2),
+            'tahun' => (int) substr($sampleDate, 0, 4),
+            'total_point' => $total,
+            'minimum_point' => $total * 0.5,
+        ];
     }
 
 
