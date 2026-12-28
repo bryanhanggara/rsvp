@@ -25,6 +25,21 @@
     }
 
     $initials = collect(explode(' ', trim($user->name ?? '')))->filter()->take(2)->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+
+    $checkFields = [
+        'Nama' => !empty(trim((string) ($user->name ?? ''))),
+        'Email' => !empty(trim((string) ($user->email ?? ''))),
+        'Departemen' => !empty(trim((string) ($user->departement ?? ''))),
+        'Comdev' => !empty(trim((string) ($user->comdev ?? ''))),
+        'Gen' => !empty(trim((string) ($user->gen ?? ''))),
+        'Angkatan' => !empty(trim((string) ($user->angkatan ?? ''))),
+        'Jurusan' => !empty(trim((string) ($user->major ?? ''))),
+    ];
+    $filledCount = count(array_filter($checkFields));
+    $totalFields = count($checkFields);
+    $compPct = (int) round(($filledCount / $totalFields) * 100);
+    $missingFields = array_keys(array_filter($checkFields, fn($v) => !$v));
+    $firstName = explode(' ', trim($user->name ?? 'Teman'))[0];
 @endphp
 
 @extends($isAdminLayout ? 'layouts.app' : 'pages.users.layouts.app')
@@ -32,10 +47,39 @@
 @section('title', 'Profil Saya')
 
 @section('main')
-    <div class="page-head">
-        <div>
-            <h1>Profil saya</h1>
-            <p>Perbarui data diri, departemen, atau password akun kamu</p>
+    <div class="profile-hero">
+        <div class="mascot-bubble">
+            <img src="{{ asset('img/pkse/mascot-beswan.png') }}" alt="Maskot Beswan PKSE UNSRI">
+        </div>
+        <div class="profile-hero-body">
+            <h2>Halo, {{ $firstName }}!</h2>
+            <p>{{ $filledCount === $totalFields ? 'Data profil kamu sudah lengkap dan siap dipakai.' : 'Yuk lengkapi data diri kamu biar rekap departemen & gen makin rapi.' }}</p>
+            <div class="profile-pills">
+                <span class="profile-pill is-role">{{ $isAdminLayout ? 'Admin Internal' : 'Beswan' }}</span>
+                @if ($user->departement)
+                    <span class="profile-pill">{{ $user->departement }}</span>
+                @endif
+                @if ($user->gen)
+                    <span class="profile-pill">Gen {{ $user->gen }}</span>
+                @endif
+                @if ($user->comdev)
+                    <span class="profile-pill">{{ $user->comdev }}</span>
+                @endif
+            </div>
+        </div>
+        <div class="prof-prog">
+            <div class="prof-prog-top">
+                <span>Kelengkapan profil</span>
+                <strong>{{ $compPct }}%</strong>
+            </div>
+            <div class="prof-prog-bar"><i style="width:{{ $compPct }}%"></i></div>
+            <small>
+                @if (count($missingFields) === 0)
+                    {{ $filledCount }}/{{ $totalFields }} data sudah terisi
+                @else
+                    Belum diisi: {{ implode(', ', array_slice($missingFields, 0, 2)) }}{{ count($missingFields) > 2 ? ', dll.' : '' }}
+                @endif
+            </small>
         </div>
     </div>
 
