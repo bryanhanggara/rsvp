@@ -49,7 +49,7 @@
 @section('main')
     <div class="profile-hero">
         <div class="mascot-bubble">
-            <img src="{{ asset('img/pkse/mascot-beswan.png') }}" alt="Maskot Beswan PKSE UNSRI">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mascot-beswan"/></svg>
         </div>
         <div class="profile-hero-body">
             <h2>Halo, {{ $firstName }}!</h2>

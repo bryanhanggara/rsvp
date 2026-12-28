@@ -79,7 +79,7 @@
             + '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
             + '</button></div>'
             + '<div class="guide-mascot-banner">'
-            + '<img src="/img/pkse/mascot-beswan.png" alt="Maskot Beswan">'
+            + '<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mascot-beswan"/></svg>'
             + '<div><strong>Halo Beswan!</strong><span>Cuma 3 langkah singkat buat kirim bukti kehadiran kamu.</span></div>'
             + '</div>'
             + '<div style="display:flex;flex-direction:column;gap:12px">'
