@@ -18,7 +18,7 @@
         $deptOptions[] = $curDept;
     }
 
-    $comdevOptions = ['kriwess', 'bank sampah', 'eco enzym', 'Bank Sampah BTN', 'Budidaya Cacing', 'Diwash'];
+    $comdevOptions = ['Bank Sampah', 'Dwash', 'Bucing'];
     $curComdev = (string) old('comdev', $user->comdev ?? '');
     if ($curComdev !== '' && !in_array($curComdev, $comdevOptions, true)) {
         $comdevOptions[] = $curComdev;

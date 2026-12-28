@@ -78,7 +78,7 @@
                 <label for="comdev">Community Development</label>
                 <select id="comdev" name="comdev" class="input @error('comdev') is-invalid @enderror" required>
                     <option value="">Pilih comdev</option>
-                    @foreach (['kriwess', 'bank sampah', 'eco enzym', 'Bank Sampah BTN', 'Budidaya Cacing', 'Diwash'] as $cd)
+                    @foreach (['Bank Sampah', 'Dwash', 'Bucing'] as $cd)
                         <option value="{{ $cd }}" {{ old('comdev') == $cd ? 'selected' : '' }}>{{ $cd }}</option>
                     @endforeach
                 </select>
