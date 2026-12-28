@@ -8,7 +8,7 @@
             'PENDING' => 'Menunggu',
             'APPROVED' => 'Diterima',
             'HALF_TIME' => 'Half-Time',
-            'ABSENT' => 'Tidak Hadir',
+            'ABSENT' => 'Izin Tidak Hadir',
             'REJECTED' => 'Ditolak',
         ];
     @endphp

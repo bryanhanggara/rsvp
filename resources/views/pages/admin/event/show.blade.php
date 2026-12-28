@@ -8,7 +8,7 @@
             'PENDING' => 'Menunggu',
             'APPROVED' => 'Diterima',
             'HALF_TIME' => 'Half-Time',
-            'ABSENT' => 'Tidak Hadir',
+            'ABSENT' => 'Izin Tidak Hadir',
             'REJECTED' => 'Ditolak',
         ];
         $ptEvent = (float) $event->point == (int) $event->point ? (int) $event->point : $event->point;
@@ -52,7 +52,7 @@
         </div>
 
         <div class="pills" id="status-pills">
-            @foreach (['ALL' => 'Semua', 'PENDING' => 'Menunggu', 'APPROVED' => 'Diterima', 'HALF_TIME' => 'Half-Time', 'ABSENT' => 'Tidak Hadir', 'REJECTED' => 'Ditolak'] as $key => $label)
+            @foreach (['ALL' => 'Semua', 'PENDING' => 'Menunggu', 'APPROVED' => 'Diterima', 'HALF_TIME' => 'Half-Time', 'ABSENT' => 'Izin Tidak Hadir', 'REJECTED' => 'Ditolak'] as $key => $label)
                 <button type="button" class="pill {{ $key === 'ALL' ? 'active' : '' }}" data-filter="{{ $key }}">
                     {{ $label }}<span class="cnt">{{ $statusCounts[$key] }}</span>
                 </button>
@@ -65,7 +65,7 @@
                 <option value="APPROVED">Diterima</option>
                 <option value="HALF_TIME">Half-Time</option>
                 <option value="PENDING">Menunggu</option>
-                <option value="ABSENT">Tidak Hadir</option>
+                <option value="ABSENT">Izin Tidak Hadir</option>
                 <option value="REJECTED">Ditolak</option>
             </select>
             <button type="submit" form="bulk-form" class="btn btn-primary btn-sm">Terapkan ke terpilih</button>
@@ -312,7 +312,7 @@
         PENDING: 'Menunggu',
         APPROVED: 'Diterima',
         HALF_TIME: 'Half-Time',
-        ABSENT: 'Tidak Hadir',
+        ABSENT: 'Izin Tidak Hadir',
         REJECTED: 'Ditolak'
     };
 

@@ -15,7 +15,10 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $users_count = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])->count();
+        $users_count = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])
+            ->get()
+            ->reject(fn ($u) => $u->isAlumni())
+            ->count();
         $events_count = Event::count();
         $currentPeriod = Event::getCurrentPeriod();
         $totalEvents = Event::countEventsInCurrentPeriod();

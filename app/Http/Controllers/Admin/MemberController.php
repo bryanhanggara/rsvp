@@ -16,6 +16,10 @@ class MemberController extends Controller
         $gen = trim((string) $request->query('gen', ''));
         $departement = trim((string) $request->query('departement', ''));
         $role = strtoupper(trim((string) $request->query('role', '')));
+        $statusFilter = strtolower(trim((string) $request->query('status', 'active')));
+        if (!in_array($statusFilter, ['active', 'alumni', 'all'], true)) {
+            $statusFilter = 'active';
+        }
 
         $allUsers = User::query()
             ->select(['id', 'gen', 'departement', 'role', 'email_verified_at'])
@@ -24,11 +28,15 @@ class MemberController extends Controller
         $availableGens = $allUsers->pluck('gen')->filter(fn ($v) => $v !== null && trim($v) !== '')->unique()->sort()->values();
         $availableDepartments = $allUsers->pluck('departement')->filter(fn ($v) => $v !== null && trim($v) !== '')->unique()->sort()->values();
 
+        $alumniCount = $allUsers->filter(fn ($u) => $u->isAlumni())->count();
+        $activeBeswanCount = $allUsers->filter(fn ($u) => !in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true) && !$u->isAlumni())->count();
+
         $stats = [
-            'total' => $allUsers->count(),
-            'beswan' => $allUsers->filter(fn ($u) => !in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true))->count(),
+            'total' => $allUsers->count() - $alumniCount,
+            'alumni' => $alumniCount,
+            'beswan' => $activeBeswanCount,
             'internal' => $allUsers->filter(fn ($u) => in_array(strtoupper($u->role ?? ''), ['INTERNAL', 'ADMIN'], true))->count(),
-            'verified' => $allUsers->filter(fn ($u) => !is_null($u->email_verified_at))->count(),
+            'verified' => $allUsers->filter(fn ($u) => !$u->isAlumni() && !is_null($u->email_verified_at))->count(),
         ];
 
         $query = User::query()
@@ -67,6 +75,12 @@ class MemberController extends Controller
 
         $members = $query->orderBy('name')->get();
 
+        if ($statusFilter === 'active') {
+            $members = $members->reject(fn ($u) => $u->isAlumni())->values();
+        } elseif ($statusFilter === 'alumni') {
+            $members = $members->filter(fn ($u) => $u->isAlumni())->values();
+        }
+
         return view('pages.admin.members.index', compact(
             'members',
             'stats',
@@ -75,7 +89,8 @@ class MemberController extends Controller
             'search',
             'gen',
             'departement',
-            'role'
+            'role',
+            'statusFilter'
         ));
     }
 

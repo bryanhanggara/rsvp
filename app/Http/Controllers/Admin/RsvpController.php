@@ -51,7 +51,7 @@ class RsvpController extends Controller
             $newStatus === 'HALF_TIME' && in_array($oldStatus, ['PENDING', 'REJECTED', 'ABSENT'], true)
                 => 'Half-Time event: ' . $event->name,
             $newStatus === 'ABSENT' && in_array($oldStatus, ['PENDING', 'REJECTED'], true)
-                => 'Tidak hadir di event: ' . $event->name,
+                => 'Izin tidak hadir di event: ' . $event->name,
             default
                 => "Penyesuaian status RSVP ({$oldStatus} -> {$newStatus}) event: " . $event->name,
         };

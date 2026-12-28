@@ -12,7 +12,7 @@
 
     <div class="stats-grid">
         <div class="stat">
-            <div><div class="stat-label">Total akun</div><div class="stat-val">{{ $stats['total'] }}</div><div class="stat-note">Terdaftar di portal</div></div>
+            <div><div class="stat-label">Total aktif</div><div class="stat-val">{{ $stats['total'] }}</div><div class="stat-note">{{ $stats['alumni'] }} alumni (Gen &le; 10)</div></div>
             <span class="ico-badge ib-navy"><svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20.5v-1.8a3.7 3.7 0 0 0-3.7-3.7H6.7A3.7 3.7 0 0 0 3 18.7v1.8"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20.5v-1.8a3.6 3.6 0 0 0-2.7-3.5M15.8 4.2a3.5 3.5 0 0 1 0 6.6"/></svg></span>
         </div>
         <div class="stat">
@@ -52,12 +52,17 @@
                         <option value="{{ $d }}" {{ $departement === (string) $d ? 'selected' : '' }}>{{ $d }}</option>
                     @endforeach
                 </select>
+                <select name="status" class="input" aria-label="Filter status keanggotaan" onchange="this.form.submit()">
+                    <option value="active" {{ $statusFilter === 'active' ? 'selected' : '' }}>Anggota aktif</option>
+                    <option value="alumni" {{ $statusFilter === 'alumni' ? 'selected' : '' }}>Alumni (Gen &le; 10)</option>
+                    <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>Semua</option>
+                </select>
                 <select name="role" class="input" aria-label="Filter role" onchange="this.form.submit()">
                     <option value="">Semua role</option>
                     <option value="BESWAN" {{ $role === 'BESWAN' ? 'selected' : '' }}>Beswan</option>
                     <option value="INTERNAL" {{ $role === 'INTERNAL' ? 'selected' : '' }}>Internal</option>
                 </select>
-                @if ($search !== '' || $gen !== '' || $departement !== '' || $role !== '')
+                @if ($search !== '' || $gen !== '' || $departement !== '' || $role !== '' || $statusFilter !== 'active')
                     <a href="{{ route('admin.members.index') }}" class="btn btn-ghost btn-sm">Reset</a>
                 @endif
             </form>
@@ -134,6 +139,8 @@
                             <td>
                                 @if ($isInternal)
                                     <span class="cat-pill cat-tambahan">Internal</span>
+                                @elseif ($m->isAlumni())
+                                    <span class="status st-NONE"><span class="dot"></span>Alumni</span>
                                 @else
                                     <span class="status st-{{ $m->email_verified_at ? 'APPROVED' : 'PENDING' }}"><span class="dot"></span>{{ $m->email_verified_at ? 'Terverifikasi' : 'Belum verif' }}</span>
                                 @endif
@@ -194,6 +201,8 @@
                     <div class="m-card-row">
                         @if ($isInternal)
                             <span class="cat-pill cat-tambahan">Internal</span>
+                        @elseif ($m->isAlumni())
+                            <span class="status st-NONE"><span class="dot"></span>Alumni</span>
                         @else
                             <span class="status st-{{ $m->email_verified_at ? 'APPROVED' : 'PENDING' }}"><span class="dot"></span>{{ $m->email_verified_at ? 'Terverifikasi' : 'Belum verif' }}</span>
                         @endif

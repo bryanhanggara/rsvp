@@ -70,7 +70,9 @@ class EventController extends Controller
         $usersWithoutRSVP = User::whereRaw('LOWER(COALESCE(role, "")) NOT IN (?, ?)', ['admin', 'internal'])
             ->whereNotIn('id', $usersWhoRSVP)
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->reject(fn ($u) => $u->isAlumni())
+            ->values();
 
         $deductedUserIds = UserPointHistory::where('description', 'Tidak konfirmasi hadir di event ' . $event->name)
             ->pluck('user_id')

@@ -102,4 +102,23 @@ class User extends Authenticatable Implements MustVerifyEmail
         return $this->hasMany(Rsvp::class)->where('status', 'APPROVED');
     }
 
+    public function isAlumni(): bool
+    {
+        if (in_array(strtoupper($this->role ?? ''), ['INTERNAL', 'ADMIN'], true)) {
+            return false;
+        }
+
+        $genRaw = trim((string) ($this->gen ?? ''));
+        if ($genRaw === '') {
+            return false;
+        }
+
+        if (preg_match('/\d+/', $genRaw, $matches)) {
+            $genNum = (int) $matches[0];
+            return $genNum > 0 && $genNum <= 10;
+        }
+
+        return false;
+    }
+
 }
