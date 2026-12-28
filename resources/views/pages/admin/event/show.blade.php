@@ -105,7 +105,7 @@
                             <td class="r">
                                 <div style="display:inline-flex;gap:6px;align-items:center">
                                     @if ($item->status !== 'APPROVED')
-                                        <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0">
+                                        <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0" class="js-approve-form" data-name="{{ $uName }}" data-current="{{ $item->status }}" data-point="{{ $ptEvent }}">
                                             @csrf
                                             @method('PUT')
                                             <input type="hidden" name="status" value="APPROVED">
@@ -115,7 +115,7 @@
                                     <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0">
                                         @csrf
                                         @method('PUT')
-                                        <select name="status" class="input" style="height:34px;width:auto;min-width:124px" onchange="this.form.submit()">
+                                        <select name="status" class="input js-status-select" style="height:34px;width:auto;min-width:124px" data-name="{{ $uName }}" data-current="{{ $item->status }}" data-point="{{ $ptEvent }}">
                                             @foreach ($statusLabels as $val => $lbl)
                                                 <option value="{{ $val }}" {{ $item->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                             @endforeach
@@ -152,7 +152,7 @@
                     </div>
                     <div class="m-card-actions">
                         @if ($item->status !== 'APPROVED')
-                            <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0;display:flex">
+                            <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0;display:flex" class="js-approve-form" data-name="{{ $uName }}" data-current="{{ $item->status }}" data-point="{{ $ptEvent }}">
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="status" value="APPROVED">
@@ -162,7 +162,7 @@
                         <form action="{{ route('rsvp.updateStatus', $item->id) }}" method="POST" style="margin:0;display:flex">
                             @csrf
                             @method('PUT')
-                            <select name="status" class="input" onchange="this.form.submit()">
+                            <select name="status" class="input js-status-select" data-name="{{ $uName }}" data-current="{{ $item->status }}" data-point="{{ $ptEvent }}">
                                 @foreach ($statusLabels as $val => $lbl)
                                     <option value="{{ $val }}" {{ $item->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                 @endforeach
@@ -209,7 +209,7 @@
                                     <button type="button" class="btn btn-subtle btn-sm" disabled>Sudah dipotong (-{{ $ptEvent }} pts)</button>
                                 @else
                                     <form id="ded-{{ $item->id }}" action="{{ route('event.deductPoints', ['eventId' => $event->id, 'userId' => $item->id]) }}" method="POST" style="display:none">@csrf</form>
-                                    <button type="button" class="btn btn-danger-ghost btn-sm" onclick="openConfirmForm('ded-{{ $item->id }}', 'Konfirmasi potong poin', 'Kurangi {{ $ptEvent }} poin milik {{ addslashes($item->name) }} untuk acara ini?', 'Kurangi poin')">Kurangi -{{ $ptEvent }} pts</button>
+                                    <button type="button" class="btn btn-danger-ghost btn-sm" onclick="confirmDeductPoint('ded-{{ $item->id }}', '{{ addslashes($item->name) }}', '{{ $ptEvent }}')">Kurangi -{{ $ptEvent }} pts</button>
                                 @endif
                             </td>
                         </tr>
@@ -232,7 +232,7 @@
                         @if ($already)
                             <button type="button" class="btn btn-subtle btn-sm" disabled>Dipotong</button>
                         @else
-                            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="openConfirmForm('ded-{{ $item->id }}', 'Konfirmasi potong poin', 'Kurangi {{ $ptEvent }} poin milik {{ addslashes($item->name) }} untuk acara ini?', 'Kurangi poin')">-{{ $ptEvent }} pts</button>
+                            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="confirmDeductPoint('ded-{{ $item->id }}', '{{ addslashes($item->name) }}', '{{ $ptEvent }}')">-{{ $ptEvent }} pts</button>
                         @endif
                     </div>
                 </div>
@@ -307,6 +307,135 @@
             refreshBulk();
         });
     }
+
+    const STATUS_LABELS = {
+        PENDING: 'Menunggu',
+        APPROVED: 'Diterima',
+        HALF_TIME: 'Half-Time',
+        ABSENT: 'Tidak Hadir',
+        REJECTED: 'Ditolak'
+    };
+
+    function statusPoint(status, evPoint) {
+        const pt = parseFloat(evPoint) || 0;
+        if (status === 'APPROVED') return pt;
+        if (status === 'HALF_TIME') return pt / 2;
+        return 0;
+    }
+
+    function fmtPt(val) {
+        const n = Math.round(Math.abs(val) * 100) / 100;
+        return Number.isInteger(n) ? String(n) : String(n);
+    }
+
+    function confirmPointChange(opts) {
+        if (window.showRsvpAlert) {
+            return window.showRsvpAlert({
+                icon: opts.icon || 'question',
+                title: opts.title,
+                text: opts.text,
+                showCancelButton: true,
+                confirmButtonText: opts.confirmText || 'Ya, lanjutkan',
+                cancelButtonText: 'Batal'
+            }).then(res => !!res.isConfirmed);
+        }
+        return Promise.resolve(confirm(opts.title + '\n' + opts.text));
+    }
+
+    function buildDeltaMessage(name, oldSt, newSt, evPoint) {
+        const delta = statusPoint(newSt, evPoint) - statusPoint(oldSt, evPoint);
+        const lbl = STATUS_LABELS[newSt] || newSt;
+        if (delta > 0) {
+            return {
+                icon: 'question',
+                title: 'Tambahkan +' + fmtPt(delta) + ' poin?',
+                text: 'Ubah status ' + name + ' ke "' + lbl + '" dan tambahkan +' + fmtPt(delta) + ' poin?',
+                confirmText: 'Ya, tambah poin'
+            };
+        }
+        if (delta < 0) {
+            return {
+                icon: 'warning',
+                title: 'Kurangi -' + fmtPt(delta) + ' poin?',
+                text: 'Ubah status ' + name + ' ke "' + lbl + '" dan kurangi -' + fmtPt(delta) + ' poin?',
+                confirmText: 'Ya, kurangi poin'
+            };
+        }
+        return {
+            icon: 'info',
+            title: 'Ubah status RSVP?',
+            text: 'Ubah status ' + name + ' ke "' + lbl + '" (tidak mengubah poin)?',
+            confirmText: 'Ya, ubah status'
+        };
+    }
+
+    document.querySelectorAll('.js-approve-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (form.dataset.confirmed === '1') return;
+            e.preventDefault();
+            const msg = buildDeltaMessage(form.dataset.name, form.dataset.current, 'APPROVED', form.dataset.point);
+            confirmPointChange(msg).then(function (ok) {
+                if (ok) {
+                    form.dataset.confirmed = '1';
+                    form.submit();
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.js-status-select').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            const oldSt = sel.dataset.current;
+            const newSt = sel.value;
+            if (oldSt === newSt) return;
+            const msg = buildDeltaMessage(sel.dataset.name, oldSt, newSt, sel.dataset.point);
+            confirmPointChange(msg).then(function (ok) {
+                if (ok) {
+                    sel.form.submit();
+                } else {
+                    sel.value = oldSt;
+                }
+            });
+        });
+    });
+
+    const bulkForm = document.getElementById('bulk-form');
+    if (bulkForm) {
+        bulkForm.addEventListener('submit', function (e) {
+            if (bulkForm.dataset.confirmed === '1') return;
+            e.preventDefault();
+            const checked = document.querySelectorAll('.rsvp-cb:checked');
+            if (checked.length === 0) return;
+            const statusSel = document.querySelector('[name="status"][form="bulk-form"]');
+            const newSt = statusSel ? statusSel.value : 'APPROVED';
+            const lbl = STATUS_LABELS[newSt] || newSt;
+            const isDeduct = (newSt === 'REJECTED' || newSt === 'ABSENT' || newSt === 'PENDING');
+            confirmPointChange({
+                icon: isDeduct ? 'warning' : 'question',
+                title: isDeduct ? 'Sesuaikan / kurangi poin massal?' : 'Tambahkan poin massal?',
+                text: 'Terapkan status "' + lbl + '" ke ' + checked.length + ' beswan terpilih? Poin masing-masing beswan akan otomatis disesuaikan.',
+                confirmText: 'Ya, terapkan'
+            }).then(function (ok) {
+                if (ok) {
+                    bulkForm.dataset.confirmed = '1';
+                    bulkForm.submit();
+                }
+            });
+        });
+    }
+
+    window.confirmDeductPoint = function (formId, name, pt) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        confirmPointChange({
+            icon: 'warning',
+            title: 'Kurangi -' + pt + ' poin?',
+            text: 'Apakah kamu yakin ingin mengurangi ' + pt + ' poin milik ' + name + ' karena tidak RSVP acara ini?',
+            confirmText: 'Ya, kurangi poin'
+        }).then(function (ok) {
+            if (ok) form.submit();
+        });
+    };
 })();
 </script>
 @endpush

@@ -92,6 +92,7 @@
                         </div>
                     </div>
                 @endif
+                <a href="{{ route('profile.edit') }}" class="btn btn-subtle btn-sm btn-block">Profil</a>
                 <form action="{{ route('logout') }}" method="POST" style="margin:0">
                     @csrf
                     <button type="submit" class="btn btn-danger-ghost btn-sm btn-block">

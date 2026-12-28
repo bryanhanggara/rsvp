@@ -17,6 +17,11 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'gen' => ['nullable', 'string', 'max:50'],
+            'angkatan' => ['nullable', 'string', 'max:20'],
+            'departement' => ['nullable', 'string', 'max:255'],
+            'comdev' => ['nullable', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',
