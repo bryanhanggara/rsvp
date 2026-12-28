@@ -95,6 +95,10 @@
                 </div>
             </div>
 
+            @if (session('profile_incomplete'))
+                <div class="alert-banner alert-warn">{{ session('profile_incomplete') }}</div>
+            @endif
+
             @if (session('status') === 'profile-updated')
                 <div class="alert-banner alert-ok">Data profil berhasil disimpan.</div>
             @endif

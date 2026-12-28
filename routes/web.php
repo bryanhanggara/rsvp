@@ -30,7 +30,7 @@ Route::prefix('admin')->middleware('auth','isAdmin')->group(function(){
     Route::post('/anggota/{id}/verify-email', [MemberController::class, 'verifyEmail'])->name('admin.members.verifyEmail');
 });
 
-Route::group(['middleware' => ['auth', 'verified']], function () {
+Route::group(['middleware' => ['auth', 'verified', 'profile.complete']], function () {
     Route::get('/', [HomeUserController::class, 'index'])->name('dashboard.user');
     Route::get('/detail-acara/{eventId}', [HomeUserController::class, 'show'])->name('show.acara');
     Route::get('/riwayat-rsvp', [HomeUserController::class, 'historyRsvp'])->name('show.history');
