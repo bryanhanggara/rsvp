@@ -37,7 +37,7 @@
                 <label for="gen">Gen</label>
                 <select id="gen" name="gen" class="input @error('gen') is-invalid @enderror" required>
                     <option value="">Pilih gen</option>
-                    @foreach ([7, 8, 9, 10, 11, 12] as $g)
+                    @foreach ([10, 11, 12] as $g)
                         <option value="{{ $g }}" {{ old('gen') == $g ? 'selected' : '' }}>{{ $g }}</option>
                     @endforeach
                 </select>

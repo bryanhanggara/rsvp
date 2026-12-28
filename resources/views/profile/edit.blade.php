@@ -1,10 +1,7 @@
 @php
     $isAdminLayout = in_array(strtoupper(Auth::user()->role ?? ''), ['INTERNAL', 'ADMIN'], true);
-    $genOptions = ['7', '8', '9', '10', '11', '12'];
+    $genOptions = ['10', '11', '12'];
     $curGen = (string) old('gen', $user->gen ?? '');
-    if ($curGen !== '' && !in_array($curGen, $genOptions, true)) {
-        $genOptions[] = $curGen;
-    }
 
     $angkatanOptions = array_map('strval', range(2020, (int) date('Y')));
     $curAngkatan = (string) old('angkatan', $user->angkatan ?? '');
