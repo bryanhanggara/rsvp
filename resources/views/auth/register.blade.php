@@ -65,7 +65,7 @@
                 <label for="departement">Departemen</label>
                 <select id="departement" name="departement" class="input @error('departement') is-invalid @enderror" required>
                     <option value="">Pilih departemen</option>
-                    @foreach (['Internal', 'Eksternal', 'Medinfo', 'Riedu', 'EnB'] as $dept)
+                    @foreach (['Internal', 'Eksternal', 'Medinfo', 'Riedu'] as $dept)
                         <option value="{{ $dept }}" {{ old('departement') == $dept ? 'selected' : '' }}>{{ $dept }}</option>
                     @endforeach
                 </select>

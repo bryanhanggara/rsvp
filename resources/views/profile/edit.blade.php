@@ -12,7 +12,7 @@
         $angkatanOptions[] = $curAngkatan;
     }
 
-    $deptOptions = ['Internal', 'Eksternal', 'Medinfo', 'Riedu', 'EnB'];
+    $deptOptions = ['Internal', 'Eksternal', 'Medinfo', 'Riedu'];
     $curDept = (string) old('departement', $user->departement ?? '');
     if ($curDept !== '' && !in_array($curDept, $deptOptions, true)) {
         $deptOptions[] = $curDept;
