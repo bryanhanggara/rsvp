@@ -34,7 +34,7 @@
                         <th>Tanggal</th>
                         <th>Kategori</th>
                         <th class="r">Poin</th>
-                        <th class="r">RSVP</th>
+                        <th class="r">RSVP &amp; Status</th>
                         <th class="r">Aksi</th>
                     </tr>
                 </thead>
@@ -52,11 +52,17 @@
                             <td class="num secondary">{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') }}</td>
                             <td><span class="cat-pill cat-{{ $cat }}">{{ ucfirst($cat) }}</span></td>
                             <td class="r num">{{ $pt }}</td>
-                            <td class="r num">
-                                {{ $item->rsvp_count }}
-                                @if ($item->pending_rsvp_count > 0)
-                                    <span class="status st-PENDING" style="margin-left:6px">{{ $item->pending_rsvp_count }}</span>
-                                @endif
+                            <td class="r num" style="white-space:nowrap">
+                                <div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px">
+                                    <span><strong>{{ $item->rsvp_count }}</strong> <small class="muted">masuk</small></span>
+                                    @if ($item->pending_rsvp_count > 0)
+                                        <span class="status st-PENDING"><span class="dot"></span>{{ $item->pending_rsvp_count }} belum dicek</span>
+                                    @elseif ($item->rsvp_count > 0)
+                                        <span class="status st-APPROVED"><span class="dot"></span>Semua dicek</span>
+                                    @else
+                                        <small class="muted">Belum ada</small>
+                                    @endif
+                                </div>
                             </td>
                             <td class="r">
                                 <div style="display:inline-flex;gap:6px">
@@ -90,7 +96,7 @@
                     <div class="m-card-top">
                         <div>
                             <strong style="font-size:14px">{{ $item->name }}</strong><br>
-                            <small class="muted">{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') }} &middot; {{ $item->rsvp_count }} RSVP{{ $item->pending_rsvp_count > 0 ? ' · ' . $item->pending_rsvp_count . ' menunggu' : '' }}</small>
+                            <small class="muted">{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d M Y') }} &middot; {{ $item->rsvp_count }} masuk{{ $item->pending_rsvp_count > 0 ? ' · ' . $item->pending_rsvp_count . ' belum dicek' : ($item->rsvp_count > 0 ? ' · Semua dicek' : '') }}</small>
                         </div>
                         <span class="cat-pill cat-{{ $cat }}">{{ ucfirst($cat) }}</span>
                     </div>
