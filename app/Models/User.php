@@ -115,7 +115,7 @@ class User extends Authenticatable Implements MustVerifyEmail
 
         if (preg_match('/\d+/', $genRaw, $matches)) {
             $genNum = (int) $matches[0];
-            return $genNum > 0 && $genNum <= 10;
+            return $genNum > 0 && $genNum < 10;
         }
 
         return false;
