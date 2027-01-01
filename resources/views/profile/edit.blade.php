@@ -10,13 +10,31 @@
     }
 
     $deptOptions = ['Internal', 'Eksternal', 'Medinfo', 'Riedu'];
-    $curDept = (string) old('departement', $user->departement ?? '');
+    $curDept = trim((string) old('departement', $user->departement ?? ''));
+    foreach ($deptOptions as $opt) {
+        if (strcasecmp($curDept, $opt) === 0) {
+            $curDept = $opt;
+            break;
+        }
+    }
     if ($curDept !== '' && !in_array($curDept, $deptOptions, true)) {
         $deptOptions[] = $curDept;
     }
 
     $comdevOptions = ['Bank Sampah', 'Dwash', 'Bucing'];
-    $curComdev = (string) old('comdev', $user->comdev ?? '');
+    $curComdev = trim((string) old('comdev', $user->comdev ?? ''));
+    $comdevAliases = [
+        'bank sampah' => 'Bank Sampah',
+        'bank sampah btn' => 'Bank Sampah',
+        'dwash' => 'Dwash',
+        'diwash' => 'Dwash',
+        'bucing' => 'Bucing',
+        'budidaya cacing' => 'Bucing',
+    ];
+    $curComdevLower = strtolower($curComdev);
+    if (isset($comdevAliases[$curComdevLower])) {
+        $curComdev = $comdevAliases[$curComdevLower];
+    }
     if ($curComdev !== '' && !in_array($curComdev, $comdevOptions, true)) {
         $comdevOptions[] = $curComdev;
     }
